@@ -140,6 +140,12 @@ nav.tabs button.on{color:var(--text);font-weight:700}
 .spark{position:absolute}
 .empty{margin:20px;padding:24px;border-radius:16px;background:var(--soft);text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}
 .loading{padding:80px 20px;text-align:center;color:var(--muted)}
+.busy{position:fixed;inset:0;z-index:70;background:rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:17px;font-weight:700;color:var(--text)}
+.spin{width:44px;height:44px;border-radius:22px;border:5px solid var(--soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.recent{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.first-tip{margin:0 20px 14px;padding:12px 14px;border-radius:12px;background:#FFF6D9;color:#5A3B00;font-size:13px;line-height:1.6}
 :focus-visible{outline:3px solid #2B6BFF;outline-offset:2px}
 </style>
 </head>
@@ -251,7 +257,7 @@ const S = {
   data: null, ver: 0, cache: null, cacheVer: -1,
   me: store.get('mq-me', null), admin: store.get('mq-admin', null),
   view: 'home', myT: 'ot', gridT: 'ot', book: null, badgeOf: null,
-  loginName: null, pin: '', pin1: null, pinErr: '', adminErr: '',
+  loginName: null, pin: '', pin1: null, pinStep: 'enter', pinErr: '', adminErr: '', busy: null,
   range: false, modal: null, levelUp: null, toast: null
 };
 
@@ -296,7 +302,7 @@ function derive() {
   const D = S.data, season = D.settings.season, today = D.today;
   const M = {};
   D.members.forEach((mb) => {
-    M[mb.name] = { name: mb.name, round: mb.round, done: mb.round - 1, hasPin: mb.hasPin, locked: mb.locked,
+    M[mb.name] = { name: mb.name, round: mb.round, done: mb.round - 1, hasPin: mb.hasPin, locked: mb.locked, joined: mb.joined != null ? mb.joined : mb.hasPin, lastDay: -1, lastIdx: -1,
       curData: {}, cur: 0, total: 0, stamps: new Set(), days: new Map(), dayOT: new Set(), dayNT: new Set(),
       has117: false, has119: false, shortDay: false, sent: D.cheers.sent[mb.name] || 0, recv: D.cheers.recv[mb.name] || 0 };
   });
@@ -309,6 +315,7 @@ function derive() {
     const perBook = new Array(66).fill(0), bookDays = BOOKS.map(() => new Set());
     keys.forEach((k) => {
       const idx = +k, d = r.data[k], b = bookOf(idx);
+      if (d > m.lastDay || (d === m.lastDay && idx > m.lastIdx)) { m.lastDay = d; m.lastIdx = idx; }
       perBook[b]++; bookDays[b].add(d);
       m.days.set(d, (m.days.get(d) || 0) + 1);
       (idx < OT_END ? m.dayOT : m.dayNT).add(d);
@@ -319,7 +326,7 @@ function derive() {
     perBook.forEach((n, b) => { if (n === BOOKS[b][2]) { m.stamps.add(b); if (BOOKS[b][2] <= 5 && bookDays[b].size === 1) m.shortDay = true; } });
   });
   // 팀 퀘스트
-  const q = questInfo(D, teamDay, Object.keys(M).length);
+  const q = questInfo(D, teamDay, Object.values(M).filter((m) => m.joined).length);
   Object.values(M).forEach((m) => {
     m.pct = Math.floor(m.cur / TOTAL * 100);
     m.curBook = new Array(66).fill(0);
@@ -333,9 +340,10 @@ function derive() {
     m.count = m.earned.length + m.stamps.size;
     m.rank = rankIndex(m.count);
   });
-  const list = Object.values(M).sort((a, b) => byName(a.name, b.name));
+  const all = Object.values(M).sort((a, b) => byName(a.name, b.name));
+  const list = all.filter((m) => m.joined); // 비밀번호를 바꾸고 참여한 사람만 전체 현황에 보여요
   const avg = list.length ? Math.round(list.reduce((s, m) => s + m.cur, 0) / list.length) : 0;
-  S.cache = { M, list, avg, quest: q, teamDay }; S.cacheVer = S.ver;
+  S.cache = { M, list, all, avg, quest: q, teamDay }; S.cacheVer = S.ver;
   return S.cache;
 }
 function streaks(days, today) {
@@ -428,6 +436,7 @@ function render() {
   if (['home', 'grid', 'my', 'badges'].indexOf(v) >= 0) html += vNav();
   if (S.modal) html += `<div class="overlay" data-act="modal-bg"><div class="sheet" role="dialog" aria-modal="true">${S.modal}</div></div>`;
   if (S.levelUp) html += vLevelUp();
+  if (S.busy) html += `<div class="busy" role="status" aria-live="assertive"><span class="spin" aria-hidden="true"></span>${esc(S.busy)}</div>`;
   const y = window.scrollY;
   app.innerHTML = html;
   window.scrollTo(0, y);
@@ -455,6 +464,7 @@ function vHome() {
     h += `<section class="card"><div class="row" style="gap:12px">
       <span style="width:50px;height:50px;flex-shrink:0;border-radius:25px;border:3px solid ${r ? r.bd : '#C9C2DC'};background:${r ? r.bg : '#F6F4FB'};color:${r ? r.tx : '#7A7490'};box-shadow:0 3px 0 ${r ? r.bd : '#C9C2DC'};display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:20px">${r ? r.s : '새싹'}</span>
       <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">${esc(me.name)} · ${me.round}독째 ${me.pct}% <span class="muted" style="font-weight:500">(${me.cur}장)</span></div>
+      <div class="small" style="margin-top:2px;color:#3F3A52">${esc(recentText(me))}</div>
       <div class="small muted" style="margin-top:2px">${r ? r.name + ' 등급' : '첫 배지를 받아 보세요'}${nx ? ' · ' + nx.name + '까지 배지·도장 ' + (hi - me.count) + '개' : ' · 최고 등급!'}</div></div></div>
       <div class="bar" style="margin-top:12px;height:12px"><i style="width:${prog}%;background:var(--me)"></i></div>
       <div class="between small muted" style="margin-top:8px"><span>배지 ${me.earned.length}/40 · 책 도장 ${me.stamps.size}/66</span><button type="button" class="btn ghost sm" style="height:36px" data-act="nav" data-v="badges">배지 보기</button></div></section>`;
@@ -483,7 +493,7 @@ function vHome() {
   }
   // 파티원
   h += `<h2 class="sec">함께 읽는 ${C.list.length}명<span>이름순</span></h2>`;
-  if (!C.list.length) h += '<div class="empty">아직 등록된 사람이 없어요.<br>관리자 화면에서 이름을 추가해 주세요.</div>';
+  if (!C.list.length) h += '<div class="empty">아직 참여를 시작한 사람이 없어요.<br>처음 로그인해서 비밀번호를 바꾸면 여기에 나와요.</div>';
   h += '<ul class="list">' + C.list.map((m) => {
     const isMe = S.me && S.me.name === m.name;
     const did = S.me && S.data.cheers.today.some((p2) => p2[0] === S.me.name && p2[1] === m.name);
@@ -493,10 +503,17 @@ function vHome() {
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
         <div class="row" style="gap:6px"><span style="font-size:14px;font-weight:700">${esc(m.name)}</span>${rankChip(m)}${isMe ? '<span class="chip" style="background:var(--me);color:#FFF">나</span>' : ''}<span style="margin-left:auto;font-size:13px;font-weight:700">${m.pct}%</span></div>
         <div class="bar" style="height:8px"><i style="width:${m.pct}%;background:${isMe ? 'var(--me)' : 'var(--accent)'}"></i></div>
+        <span class="recent">${esc(recentText(m))}</span>
       </div>${cheerBtn}</li>`;
   }).join('') + '</ul>';
   if (S.me) h += `<div style="margin:18px 20px 0;text-align:center"><button type="button" class="btn ghost sm" data-act="logout">${esc(S.me.name)} 님 나가기</button></div>`;
   return h;
+}
+function recentText(m) {
+  if (m.lastIdx < 0) return '아직 체크 전';
+  const g = S.data.today - m.lastDay, b = bookOf(m.lastIdx);
+  const when = g <= 0 ? '오늘' : g === 1 ? '어제' : g < 7 ? g + '일 전' : md(m.lastDay);
+  return '최근 체크 ' + when + ' · ' + BOOKS[b][0] + ' ' + (m.lastIdx - OFF[b] + 1) + (b === 18 ? '편' : '장');
 }
 function timeAgo(ts) {
   const s = Math.max(0, (Date.now() - ts) / 1000);
@@ -615,23 +632,32 @@ function vBadges() {
 function vLogin() {
   const C = derive();
   let h = backHeader('내 이름 찾기', 'nav');
-  h += '<p style="margin:6px 20px 16px;font-size:14px;line-height:1.6" class="muted">내 이름을 누르세요. 명단에 없다면 관리자에게 등록을 부탁해 주세요.</p>';
-  if (!C.list.length) return h + '<div class="empty">아직 등록된 사람이 없어요.</div>';
-  return h + '<div class="names">' + C.list.map((m) => `<button type="button" data-act="pick" data-name="${esc(m.name)}">${esc(m.name)}</button>`).join('') + '</div>';
+  h += '<p style="margin:6px 20px 12px;font-size:14px;line-height:1.6" class="muted">내 이름을 누르세요. 명단에 없다면 관리자에게 등록을 부탁해 주세요.</p>';
+  h += '<p class="first-tip"><b>처음이세요?</b> 처음 비밀번호는 <b>0000</b>이에요. 들어오면 나만 아는 새 비밀번호로 바꾸게 돼요. 바꾼 다음부터 전체 현황에 내 이름이 나와요.</p>';
+  if (!C.all.length) return h + '<div class="empty">아직 등록된 사람이 없어요.</div>';
+  return h + '<div class="names">' + C.all.map((m) => `<button type="button" data-act="pick" data-name="${esc(m.name)}">${esc(m.name)}${m.hasPin ? '' : ' <span class="chip" style="background:#FFF6D9;color:#5A3B00;vertical-align:middle">처음</span>'}</button>`).join('') + '</div>';
 }
 function vPin() {
   const C = derive(), m = C.M[S.loginName];
   if (!m) { S.view = 'login'; return vLogin(); }
-  const setting = !m.hasPin;
-  const title = setting ? (S.pin1 ? '한 번 더 입력해 주세요' : '비밀번호 정하기') : '비밀번호 입력';
-  const sub = setting ? (S.pin1 ? '방금 정한 숫자 4자리를 다시 눌러 주세요.' : '처음 오셨네요! 내 기록을 지킬 숫자 4자리를 정해 주세요.') : '내 숫자 4자리를 눌러 주세요.';
+  const T = {
+    enter: ['비밀번호 입력', '내 숫자 4자리를 눌러 주세요.'],
+    first: ['처음 비밀번호 입력', '처음 비밀번호 <b>0000</b>을 눌러 주세요.'],
+    new: ['새 비밀번호 정하기', '나만 아는 숫자 4자리를 정해 주세요. (0000은 안 돼요)'],
+    confirm: ['한 번 더 입력해 주세요', '방금 정한 숫자 4자리를 다시 눌러 주세요.']
+  }[S.pinStep];
   let h = backHeader('', 'login-open');
   h += `<div style="margin:0 20px;padding:14px 16px;border-radius:14px;border:2px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ava">${esc(m.name.charAt(0))}</span><div style="flex:1"><div class="small muted">선택한 이름</div><b style="font-size:16px">${esc(m.name)}</b></div><button type="button" class="btn ghost sm" data-act="login-open">이름 바꾸기</button></div>`;
-  h += `<div style="text-align:center;padding:26px 20px 0"><h2 class="h" style="margin:0;font-size:28px">${title}</h2><p class="muted" style="margin:8px 0 0;font-size:14px;line-height:1.6">${sub}</p></div>`;
+  if (S.pinStep !== 'enter') {
+    const at = ['first', 'new', 'confirm'].indexOf(S.pinStep);
+    h += '<div class="row" style="justify-content:center;margin-top:18px;gap:6px">' + ['0000 입력', '새 비밀번호', '한 번 더'].map((l, i) => `<span class="chip" style="${i === at ? 'background:var(--accent);color:#FFF' : i < at ? 'background:var(--soft);color:var(--accent-d)' : 'background:var(--soft);color:var(--muted)'}">${i + 1}. ${l}</span>`).join('') + '</div>';
+  }
+  h += `<div style="text-align:center;padding:20px 20px 0"><h2 class="h" style="margin:0;font-size:28px">${T[0]}</h2><p class="muted" style="margin:8px 0 0;font-size:14px;line-height:1.6">${T[1]}</p></div>`;
   h += '<div class="dots" aria-label="입력한 자리 수 ' + S.pin.length + '">' + [0, 1, 2, 3].map((i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`).join('') + '</div>';
   h += '<div class="keys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k) => k === '' ? '<button type="button" class="blank" tabindex="-1" aria-hidden="true"></button>' : k === 'del' ? `<button type="button" class="bare" data-act="key-del" aria-label="지우기">←</button>` : `<button type="button" data-act="key" data-k="${k}">${k}</button>`).join('') + '</div>';
   if (S.pinErr) h += `<p class="err" role="alert">${esc(S.pinErr)}</p>`;
-  h += '<p class="note">한 번 들어오면 이 기기에서는 다음부터 자동으로 들어와요. 비밀번호를 잊었다면 관리자에게 초기화를 부탁하세요. 기록은 그대로 남아요.</p>';
+  h += S.pinStep === 'enter' ? '<p class="note">한 번 들어오면 이 기기에서는 다음부터 자동으로 들어와요. 비밀번호를 잊었다면 관리자에게 초기화를 부탁하세요. 기록은 그대로 남아요.</p>'
+    : '<p class="note">새 비밀번호를 정하면 참여가 시작되고, 전체 현황에 내 이름이 나와요.</p>';
   return h;
 }
 
@@ -653,9 +679,9 @@ function vAdmin() {
   h += `<p class="note">통독 기간 ${esc(st.start)} ~ ${esc(st.end)} · 시즌 ${st.season} · 팀 퀘스트: ${Q.mode === 'custom' ? '직접 설정' : '자동(매주)'}</p>`;
   h += `<section class="card mt"><div class="field" style="margin:0"><label for="newName">새 참여자 이름</label>
     <div class="row"><input id="newName" type="text" maxlength="12" placeholder="예: 홍길동" style="flex:1;min-width:0;height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--border);font-size:15px"><button type="button" class="btn sm" data-act="add">추가</button></div></div></section>`;
-  h += `<h2 class="sec">참여자 ${C.list.length}명<span>PIN 5번 틀리면 10분 잠금</span></h2><ul class="list">`;
-  h += C.list.map((m) => {
-    const status = m.locked ? '<span style="color:#9B1C1C;font-weight:700">잠김 · PIN 5번 틀림</span>' : m.hasPin ? 'PIN 설정됨' : '<span style="color:#8A5A00">아직 첫 접속 전</span>';
+  h += `<h2 class="sec">명단 ${C.all.length}명 · 참여 ${C.list.length}명<span>PIN 5번 틀리면 10분 잠금</span></h2><ul class="list">`;
+  h += C.all.map((m) => {
+    const status = m.locked ? '<span style="color:#9B1C1C;font-weight:700">잠김 · PIN 5번 틀림</span>' : !m.joined ? '<span style="color:#8A5A00">참여 전 · 첫 로그인 안 함</span>' : m.hasPin ? '참여 중' : '<span style="color:#8A5A00">PIN 초기화됨 · 0000으로 다시 시작</span>';
     return `<li class="member"><div class="info"><b>${esc(m.name)}</b><span class="small muted">${status} · ${m.round}독째 ${m.pct}%</span></div>
       ${m.locked ? `<button type="button" class="btn ghost sm" data-act="unlock" data-name="${esc(m.name)}">잠금 풀기</button>` : ''}
       <button type="button" class="btn ghost sm" data-act="m-reset" data-name="${esc(m.name)}">PIN 초기화</button>
@@ -703,17 +729,32 @@ function toggle(idxs, on) {
   S.ver++; render();
   send('toggle', { name: S.me.name, token: S.me.token, idxs, on: !!on });
 }
+function loginDone(res) {
+  S.busy = null;
+  S.me = { name: S.loginName, token: res.token }; store.set('mq-me', S.me);
+  S.pin = ''; S.pin1 = null; S.pinErr = ''; S.view = 'my'; S.book = null; window.scrollTo(0, 0);
+  if (res.state) setData(res.state); else { render(); refresh(); }
+  showToast(res.first ? '새 비밀번호를 정했어요. 참여를 환영해요!' : '반가워요, ' + S.me.name + ' 님!');
+}
+function loginFail(msg, step) { S.busy = null; S.pin = ''; S.pin1 = null; S.pinStep = step; S.pinErr = msg; render(); }
 function submitPin() {
-  const C = derive(), m = C.M[S.loginName];
-  if (!m.hasPin && !S.pin1) { S.pin1 = S.pin; S.pin = ''; S.pinErr = ''; render(); return; }
-  if (!m.hasPin && S.pin1 !== S.pin) { S.pin1 = null; S.pin = ''; S.pinErr = '두 번 입력한 숫자가 달라요. 처음부터 다시 정해 주세요.'; render(); return; }
-  const pin = S.pin;
-  api('login', { name: S.loginName, pin }).then((res) => {
-    if (!res.ok) { S.pin = ''; S.pin1 = null; S.pinErr = res.error; return refresh().then(render); }
-    S.me = { name: S.loginName, token: res.token }; store.set('mq-me', S.me);
-    S.pin = ''; S.pin1 = null; S.pinErr = ''; S.view = 'my'; S.book = null;
-    refresh().then(() => showToast(res.first ? '비밀번호를 정했어요. 환영해요!' : '반가워요, ' + S.me.name + ' 님!'));
-  }).catch(() => { S.pin = ''; S.pinErr = '연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
+  const step = S.pinStep, pin = S.pin;
+  if (step === 'first') {
+    if (pin !== '0000') { S.pin = ''; S.pinErr = '처음 비밀번호는 0000이에요. 이미 바꾸셨다면 이름을 다시 눌러 주세요.'; render(); return; }
+    S.pin = ''; S.pinErr = ''; S.pinStep = 'new'; render(); return;
+  }
+  if (step === 'new') {
+    if (pin === '0000') { S.pin = ''; S.pinErr = '0000은 쓸 수 없어요. 다른 숫자로 정해 주세요.'; render(); return; }
+    S.pin1 = pin; S.pin = ''; S.pinErr = ''; S.pinStep = 'confirm'; render(); return;
+  }
+  if (step === 'confirm' && pin !== S.pin1) { S.pin = ''; S.pin1 = null; S.pinStep = 'new'; S.pinErr = '두 번 입력한 숫자가 달라요. 새 비밀번호를 다시 정해 주세요.'; render(); return; }
+  S.busy = step === 'confirm' ? '새 비밀번호를 저장하고 있어요…' : '로그인 중입니다…'; render();
+  const call = step === 'confirm' ? api('activate', { name: S.loginName, pin: '0000', newPin: S.pin1 }) : api('login', { name: S.loginName, pin });
+  call.then((res) => {
+    if (res.ok) return loginDone(res);
+    if (res.needActivate) return loginFail('', 'first');
+    loginFail(res.error, step === 'confirm' ? 'first' : 'enter');
+  }).catch(() => loginFail('연결이 잠깐 끊겼어요. 다시 눌러 주세요.', step === 'confirm' ? 'first' : 'enter'));
 }
 function csv() {
   const C = derive();
@@ -742,9 +783,9 @@ const A = {
     S.range = false; toggle(idxs, d.on === '1');
   },
   'login-open': () => { S.view = 'login'; S.pinErr = ''; window.scrollTo(0, 0); render(); },
-  pick: (d) => { S.loginName = d.name; S.pin = ''; S.pin1 = null; S.pinErr = ''; S.view = 'pin'; render(); },
-  key: (d) => { if (S.pin.length >= 4) return; S.pin += d.k; S.pinErr = ''; render(); if (S.pin.length === 4) setTimeout(submitPin, 120); },
-  'key-del': () => { S.pin = S.pin.slice(0, -1); render(); },
+  pick: (d) => { const m = derive().M[d.name]; S.loginName = d.name; S.pin = ''; S.pin1 = null; S.pinErr = ''; S.pinStep = m && m.hasPin ? 'enter' : 'first'; S.view = 'pin'; render(); },
+  key: (d) => { if (S.pin.length >= 4 || S.busy) return; S.pin += d.k; S.pinErr = ''; render(); if (S.pin.length === 4) setTimeout(submitPin, 120); },
+  'key-del': () => { if (S.busy) return; S.pin = S.pin.slice(0, -1); render(); },
   logout: () => { if (S.me) api('logout', { name: S.me.name, token: S.me.token }).catch(() => {}); S.me = null; store.del('mq-me'); S.view = 'home'; render(); },
   cheer: (d) => {
     if (!S.me) { showToast('응원하려면 먼저 내 이름으로 들어와 주세요.'); return; }
@@ -767,10 +808,13 @@ const A = {
   // 관리자
   'admin-login': () => {
     const pin = document.getElementById('adminPin').value.trim();
+    if (S.busy) return;
+    S.busy = '확인 중입니다…'; render();
     api('adminLogin', { pin }).then((res) => {
+      S.busy = null;
       if (!res.ok) { S.adminErr = res.error; render(); return; }
       S.admin = res.adminToken; store.set('mq-admin', S.admin); S.adminErr = ''; render();
-    }).catch(() => { S.adminErr = '연결이 잠깐 끊겼어요.'; render(); });
+    }).catch(() => { S.busy = null; S.adminErr = '연결이 잠깐 끊겼어요.'; render(); });
   },
   'admin-out': () => { if (S.admin) api('adminLogout', { adminToken: S.admin }).catch(() => {}); S.admin = null; store.del('mq-admin'); S.view = 'home'; render(); },
   add: () => {
@@ -779,7 +823,7 @@ const A = {
     send('adminAdd', { adminToken: S.admin, name }, () => showToast(name + ' 님을 추가했어요.'));
   },
   unlock: (d) => send('adminUnlock', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님 잠금을 풀었어요.')),
-  'm-reset': (d) => openModal(`<h3>PIN 초기화</h3><p style="line-height:1.6">${esc(d.name)} 님의 비밀번호를 지울까요? 기록은 그대로 남고, 다음에 들어올 때 새 비밀번호를 정하게 돼요.</p><div class="row"><button type="button" class="btn" style="flex:1" data-act="do-reset" data-name="${esc(d.name)}">초기화</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
+  'm-reset': (d) => openModal(`<h3>PIN 초기화</h3><p style="line-height:1.6">${esc(d.name)} 님의 비밀번호를 0000으로 되돌릴까요? 기록은 그대로 남고, 다음에 0000으로 들어와서 새 비밀번호를 정하게 돼요.</p><div class="row"><button type="button" class="btn" style="flex:1" data-act="do-reset" data-name="${esc(d.name)}">초기화</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
   'do-reset': (d) => { closeModal(); send('adminResetPin', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님 PIN을 초기화했어요.')); },
   'm-del': (d) => openModal(`<h3>참여자 삭제</h3><p style="line-height:1.6"><b>${esc(d.name)}</b> 님을 명단에서 지울까요? 이 사람의 체크 기록도 모두 지워지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" style="flex:1" data-act="do-del" data-name="${esc(d.name)}">삭제</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
   'do-del': (d) => { closeModal(); send('adminDelete', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님을 삭제했어요.')); },
@@ -827,7 +871,7 @@ setInterval(() => { if (pending === 0 && !S.modal && document.visibilityState ==
    체험 모드 (API_URL 이 비어 있을 때만 사용)
    ========================================================= */
 const Demo = (() => {
-  const KEY = 'mq-demo-v1';
+  const KEY = 'mq-demo-v2';
   let db = store.get(KEY, null);
   const save = () => store.set(KEY, db);
   function seed() {
@@ -835,9 +879,9 @@ const Demo = (() => {
     const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
     const names = ['김은혜', '박소망', '오온유', '윤성실', '이믿음', '정평강', '조이', '최사랑', '한기쁨'];
     db = { settings: { start: strFromDay(t - 40), end: strFromDay(t + 324), season: 1, quest: { mode: 'auto' }, questDone: 0 },
-      members: names.map((n) => ({ name: n, pin: '', round: n === '정평강' ? 2 : 1, tokens: [] })), rows: [], cheers: [], feed: [] };
+      members: names.map((n) => ({ name: n, pin: (n === '조이' || n === '윤성실') ? '' : '1234', joined: !(n === '조이' || n === '윤성실'), round: n === '정평강' ? 2 : 1, tokens: [] })), rows: [], cheers: [], feed: [] };
     names.forEach((n, k) => {
-      if (n === '조이') return; // 직접 체험해 보세요
+      if (n === '조이' || n === '윤성실') return; // 조이: 직접 체험 · 윤성실: 아직 참여 전
       const data = {}, speed = 2 + Math.floor(rnd() * 6), startBook = [0, 39, 18, 5, 0, 0, 42, 7][k] || 0;
       let idx = OFF[startBook];
       for (let d = t - 38; d <= t - 1; d++) { if (rnd() < 0.2) continue; for (let c = 0; c < speed && idx < TOTAL; c++) data[idx++] = d; }
@@ -852,7 +896,7 @@ const Demo = (() => {
     const t = todayNum(), sent = {}, recv = {}, today = [];
     db.cheers.forEach((c) => { sent[c[1]] = (sent[c[1]] || 0) + 1; recv[c[2]] = (recv[c[2]] || 0) + 1; if (c[3] === t) today.push([c[1], c[2]]); });
     return JSON.parse(JSON.stringify({ ok: true, today: t, now: Date.now(), settings: db.settings,
-      members: db.members.map((m) => ({ name: m.name, round: m.round, hasPin: !!m.pin, locked: false })),
+      members: db.members.map((m) => ({ name: m.name, round: m.round, hasPin: !!m.pin, joined: !!(m.joined || m.pin), locked: false })),
       rows: db.rows, cheers: { sent, recv, today }, feed: db.feed.slice().sort((a, b) => b[0] - a[0]).slice(0, 30) }));
   };
   const auth = (q) => { const m = db.members.find((x) => x.name === q.name); if (!m || m.tokens.indexOf(q.token) < 0) throw { relogin: true, error: '다시 로그인해 주세요.' }; return m; };
@@ -862,9 +906,19 @@ const Demo = (() => {
     login: (q) => {
       const m = db.members.find((x) => x.name === q.name); if (!m) return { ok: false, error: '명단에 없는 이름이에요.' };
       if (!/^\d{4}$/.test(q.pin || '')) return { ok: false, error: '비밀번호는 숫자 4자리예요.' };
-      const first = !m.pin; if (first) m.pin = q.pin; else if (m.pin !== q.pin) return { ok: false, error: '비밀번호가 맞지 않아요.' };
+      if (!m.pin) return { ok: false, needActivate: true, error: '처음 로그인이에요.' };
+      if (m.pin !== q.pin) return { ok: false, error: '비밀번호가 맞지 않아요.' };
       const tok = 'demo-' + Math.random().toString(36).slice(2); m.tokens = [tok].concat(m.tokens).slice(0, 5); save();
-      return { ok: true, token: tok, first };
+      return { ok: true, token: tok, first: false, state: state() };
+    },
+    activate: (q) => {
+      const m = db.members.find((x) => x.name === q.name); if (!m) return { ok: false, error: '명단에 없는 이름이에요.' };
+      if (m.pin) return { ok: false, error: '이미 비밀번호를 정했어요.' };
+      if (q.pin !== '0000') return { ok: false, error: '처음 비밀번호는 0000이에요.' };
+      if (!/^\d{4}$/.test(q.newPin || '') || q.newPin === '0000') return { ok: false, error: '새 비밀번호는 0000이 아닌 숫자 4자리예요.' };
+      m.pin = q.newPin; m.joined = true;
+      const tok = 'demo-' + Math.random().toString(36).slice(2); m.tokens = [tok]; save();
+      return { ok: true, token: tok, first: true, state: state() };
     },
     logout: (q) => { const m = db.members.find((x) => x.name === q.name); if (m) m.tokens = m.tokens.filter((x) => x !== q.token); save(); return { ok: true }; },
     toggle: (q) => {
@@ -881,9 +935,9 @@ const Demo = (() => {
     post: (q) => { const m = auth(q), r = RANKS[q.rank]; if (!r) return { ok: false, error: '잘못된 요청이에요.' }; db.feed.push([Date.now(), m.name, 'rank', r.name + ' 등급이 되었어요!']); save(); return state(); },
     adminLogin: (q) => q.pin === '0000' ? { ok: true, adminToken: 'demo-admin' } : { ok: false, error: '체험 모드 관리자 비밀번호는 0000이에요.' },
     adminLogout: () => ({ ok: true }),
-    adminAdd: (q) => { adm(q); const n = String(q.name || '').trim().slice(0, 12); if (!n) return { ok: false, error: '이름을 입력해 주세요.' }; if (db.members.some((x) => x.name === n)) return { ok: false, error: '이미 있는 이름이에요.' }; db.members.push({ name: n, pin: '', round: 1, tokens: [] }); save(); return state(); },
+    adminAdd: (q) => { adm(q); const n = String(q.name || '').trim().slice(0, 12); if (!n) return { ok: false, error: '이름을 입력해 주세요.' }; if (db.members.some((x) => x.name === n)) return { ok: false, error: '이미 있는 이름이에요.' }; db.members.push({ name: n, pin: '', joined: false, round: 1, tokens: [] }); save(); return state(); },
     adminDelete: (q) => { adm(q); db.members = db.members.filter((x) => x.name !== q.name); db.rows = db.rows.filter((x) => x.name !== q.name); save(); return state(); },
-    adminResetPin: (q) => { adm(q); const m = db.members.find((x) => x.name === q.name); if (m) { m.pin = ''; m.tokens = []; } save(); return state(); },
+    adminResetPin: (q) => { adm(q); const m = db.members.find((x) => x.name === q.name); if (m) { m.pin = ''; m.tokens = []; m.joined = true; } save(); return state(); },
     adminUnlock: (q) => { adm(q); return state(); },
     adminSettings: (q) => { adm(q); db.settings.start = q.start; db.settings.end = q.end; save(); return state(); },
     adminQuest: (q) => { adm(q); if (q.prevDone) db.settings.questDone = (db.settings.questDone || 0) + 1; db.settings.quest = q.quest; save(); return state(); },
