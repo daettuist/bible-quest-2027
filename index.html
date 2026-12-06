@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>말씀 퀘스트 · 청년부 성경 통독</title>
+<title>말씀 퀘스트 · 사송주님의교회 청년부</title>
 <meta name="theme-color" content="#7B4DFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -144,6 +144,11 @@ nav.tabs button.on{color:var(--text);font-weight:700}
 .spin{width:44px;height:44px;border-radius:22px;border:5px solid var(--soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.weekbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;margin-top:4px}
+.weekbars div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
+.weekbars .col{width:100%;max-width:30px;height:56px;border-radius:8px;background:rgba(255,255,255,.2);display:flex;align-items:flex-end;overflow:hidden}
+.weekbars .col i{display:block;width:100%;background:var(--part);border-radius:8px}
+.weekbars .now{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .recent{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .first-tip{margin:0 20px 14px;padding:12px 14px;border-radius:12px;background:#FFF6D9;color:#5A3B00;font-size:13px;line-height:1.6}
 :focus-visible{outline:3px solid #2B6BFF;outline-offset:2px}
@@ -162,7 +167,7 @@ nav.tabs button.on{color:var(--text);font-weight:700}
    ========================================================= */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyOTJxWPkTDlAh1ek43efDvY51oKDmc-cfsoNTnSfSDPAwN61cEXwBRv6xzBYI916Y/exec';
 const APP_TITLE = '말씀 퀘스트';
-const APP_SUB = '청년부 성경 통독';
+const APP_SUB = '사송주님의교회 청년부';
 
 /* ---------- 성경 데이터 ---------- */
 const BOOKS = [['창세기','창',50],['출애굽기','출',40],['레위기','레',27],['민수기','민',36],['신명기','신',34],['여호수아','수',24],['사사기','삿',21],['룻기','룻',4],['사무엘상','삼상',31],['사무엘하','삼하',24],['열왕기상','왕상',22],['열왕기하','왕하',25],['역대상','대상',29],['역대하','대하',36],['에스라','스',10],['느헤미야','느',13],['에스더','에',10],['욥기','욥',42],['시편','시',150],['잠언','잠',31],['전도서','전',12],['아가','아',8],['이사야','사',66],['예레미야','렘',52],['예레미야애가','애',5],['에스겔','겔',48],['다니엘','단',12],['호세아','호',14],['요엘','욜',3],['아모스','암',9],['오바댜','옵',1],['요나','욘',4],['미가','미',7],['나훔','나',3],['하박국','합',3],['스바냐','습',3],['학개','학',2],['스가랴','슥',14],['말라기','말',4],['마태복음','마',28],['마가복음','막',16],['누가복음','눅',24],['요한복음','요',21],['사도행전','행',28],['로마서','롬',16],['고린도전서','고전',16],['고린도후서','고후',13],['갈라디아서','갈',6],['에베소서','엡',6],['빌립보서','빌',4],['골로새서','골',4],['데살로니가전서','살전',5],['데살로니가후서','살후',3],['디모데전서','딤전',6],['디모데후서','딤후',4],['디도서','딛',3],['빌레몬서','몬',1],['히브리서','히',13],['야고보서','약',5],['베드로전서','벧전',5],['베드로후서','벧후',3],['요한일서','요일',5],['요한이서','요이',1],['요한삼서','요삼',1],['유다서','유',1],['요한계시록','계',22]];
@@ -467,19 +472,25 @@ function vHome() {
       <div class="small" style="margin-top:2px;color:#3F3A52">${esc(recentText(me))}</div>
       <div class="small muted" style="margin-top:2px">${r ? r.name + ' 등급' : '첫 배지를 받아 보세요'}${nx ? ' · ' + nx.name + '까지 배지·도장 ' + (hi - me.count) + '개' : ' · 최고 등급!'}</div></div></div>
       <div class="bar" style="margin-top:12px;height:12px"><i style="width:${prog}%;background:var(--me)"></i></div>
-      <div class="between small muted" style="margin-top:8px"><span>배지 ${me.earned.length}/40 · 책 도장 ${me.stamps.size}/66</span><button type="button" class="btn ghost sm" style="height:36px" data-act="nav" data-v="badges">배지 보기</button></div></section>`;
+      <div class="between small muted" style="margin-top:8px"><span>배지 ${me.earned.length}/40 · 책 도장 ${me.stamps.size}/66</span><button type="button" class="btn ghost sm" style="height:36px" data-act="nav" data-v="badges">배지 보기</button></div>
+      ${myPace(me, p)}</section>`;
   } else {
     h += `<section class="card"><div style="font-size:15px;font-weight:700">내 통독을 체크하려면 들어와 주세요</div><p class="small muted" style="margin:6px 0 12px;line-height:1.5">다른 사람의 기록은 누구나 볼 수 있고, 체크는 본인만 할 수 있어요.</p><button type="button" class="btn block" data-act="login-open">내 이름 찾기</button></section>`;
   }
-  // 페이스 + 팀 퀘스트
-  h += `<section class="quest">`;
-  if (p) {
-    h += p.before ? `<div class="between small" style="font-weight:700"><span>1년 1독 페이스</span><span>시작까지 D-${p.dday}</span></div>`
-      : `<div class="between small" style="font-weight:700"><span>1독 페이스 · ${p.endTxt}까지</span><span>오늘 목표 ${p.target}장</span></div>
-         <div class="bar"><i style="width:${Math.min(100, C.avg / TOTAL * 100)}%"></i><span class="marker" style="left:${p.pos}%"></span></div>
-         <div class="h" style="font-size:19px">우리 평균 ${C.avg}장 · ${C.avg >= p.target ? (C.avg - p.target) + '장 앞서는 중!' : (p.target - C.avg) + '장 따라잡자!'}</div>`;
-  }
-  h += `<div style="height:1px;background:rgba(255,255,255,.25);margin:4px 0"></div>
+  // 이번 주 우리 모두
+  const t = S.data.today, ws = t - weekday(t), dn = ['월', '화', '수', '목', '금', '토', '일'];
+  const per = dn.map((_, i) => C.teamDay.get(ws + i) || 0);
+  const week = per.reduce((a, b) => a + b, 0), max = Math.max(1, ...per);
+  let last = 0; for (let d = ws - 7; d < ws; d++) last += C.teamDay.get(d) || 0;
+  const readers = C.list.filter((m) => { for (let d = ws; d <= ws + 6; d++) if (m.days.has(d)) return true; return false; }).length;
+  const diff = week - last;
+  h += `<section class="quest">
+    <div class="between small" style="font-weight:700"><span>이번 주 우리가 함께 읽은 장</span><span>${md(ws)} – ${md(ws + 6)}</span></div>
+    <div class="row" style="align-items:baseline;gap:10px"><span class="h" style="font-size:40px;line-height:1">${week}장</span><span class="small">${last || week ? (diff >= 0 ? '지난주보다 +' + diff + '장' : '지난주보다 ' + diff + '장') : ''}</span></div>
+    <div class="small">${C.list.length}명 중 <b>${readers}명</b>이 이번 주에 읽었어요</div>
+    <div class="weekbars" role="img" aria-label="요일별 함께 읽은 장: ${dn.map((d, i) => d + ' ' + per[i] + '장').join(', ')}">` +
+    dn.map((d, i) => `<div><span>${ws + i <= t ? per[i] : ''}</span><span class="col"><i style="height:${per[i] / max * 100}%"></i></span><span class="${ws + i === t ? 'now' : ''}">${d}</span></div>`).join('') + `</div>
+    <div style="height:1px;background:rgba(255,255,255,.25);margin:6px 0 2px"></div>
     <div class="between small" style="font-weight:700"><span>${esc(q.title)}</span><span>${esc(q.period)}</span></div>
     <div class="bar"><i style="width:${Math.min(100, q.got / q.goal * 100)}%"></i></div>
     <div class="h" style="font-size:19px">${q.got} / ${q.goal}${q.unit} ${q.done ? '· 달성!' : ''}</div></section>`;
@@ -508,6 +519,15 @@ function vHome() {
   }).join('') + '</ul>';
   if (S.me) h += `<div style="margin:18px 20px 0;text-align:center"><button type="button" class="btn ghost sm" data-act="logout">${esc(S.me.name)} 님 나가기</button></div>`;
   return h;
+}
+function myPace(me, p) {
+  if (!p) return '';
+  if (p.before) return `<div class="small" style="margin-top:12px;padding-top:12px;border-top:2px solid var(--border)"><b>내 1독 페이스</b> · 통독 시작까지 D-${p.dday}</div>`;
+  const gap = me.cur - p.target;
+  return `<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--border)">
+    <div class="between small" style="font-weight:700"><span>내 1독 페이스 · ${p.endTxt}까지</span><span class="muted">오늘 목표 ${p.target}장</span></div>
+    <div class="bar" style="margin-top:8px;overflow:visible"><i style="width:${Math.min(100, me.cur / TOTAL * 100)}%;background:var(--accent)"></i><span class="marker" style="left:${p.pos}%;background:var(--me)"></span></div>
+    <div class="small" style="margin-top:8px;color:#3F3A52">${gap >= 0 ? '목표보다 <b>' + gap + '장</b> 앞서고 있어요!' : '목표까지 <b>' + (-gap) + '장</b> 남았어요. 오늘 조금만 더!'}</div></div>`;
 }
 function recentText(m) {
   if (m.lastIdx < 0) return '아직 체크 전';
