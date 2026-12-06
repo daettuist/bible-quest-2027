@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>말씀 퀘스트 · 청년부 성경 통독</title>
+<meta name="theme-color" content="#7B4DFF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#FFFFFF; --page:#F4F2FA; --text:#1F1B2E; --muted:#5B5670; --border:#E6E2F0; --soft:#F1EEFA; --track:#ECE9F4;
+  --accent:#7B4DFF; --accent-d:#5530D0; --part:#FFD36E; --on-part:#5A3B00; --me:#FF7A1A; --hl:#FFF3E6; --hl-b:#FFB36B;
+  --head:'Do Hyeon', sans-serif; --body:'Noto Sans KR', sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--text);font-family:var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+a{color:var(--accent-d)}
+.shell{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+main{flex:1;padding-bottom:96px}
+.h{font-family:var(--head);font-weight:400}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.row{display:flex;align-items:center;gap:8px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.demo{margin:0;padding:10px 16px;background:#FFF6D9;color:#5A3B00;font-size:12px;line-height:1.5;text-align:center}
+header.top{padding:22px 20px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header.top .eyebrow{margin:0;font-size:13px;font-weight:700;color:#6A3CF0}
+header.top h1{margin:0;font-family:var(--head);font-weight:400;font-size:32px;line-height:1.15}
+.back{display:flex;align-items:center;gap:4px;padding:16px 12px 6px}
+.back h1{margin:0;font-family:var(--head);font-weight:400;font-size:26px}
+.iconbtn{width:44px;height:44px;border:0;background:transparent;border-radius:22px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+.pill{height:36px;padding:0 12px;border-radius:18px;background:#FFF1E5;color:#B34700;display:flex;align-items:center;gap:4px;font-size:14px;font-weight:700;white-space:nowrap}
+.card{margin:0 20px;padding:16px;border-radius:18px;background:#FFF;border:2px solid var(--border);box-shadow:0 4px 0 var(--border)}
+.card + .card,.mt{margin-top:12px}
+.quest{margin:12px 20px 0;padding:14px 16px;border-radius:18px;background:var(--accent);color:#FFF;box-shadow:0 4px 0 var(--accent-d);display:flex;flex-direction:column;gap:8px}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;position:relative}
+.bar > i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.quest .bar{background:rgba(255,255,255,.28);overflow:visible}
+.quest .bar > i{background:var(--part)}
+.marker{position:absolute;top:-4px;width:3px;height:18px;border-radius:2px;background:#FFF}
+h2.sec{margin:20px 20px 8px;font-family:var(--head);font-weight:400;font-size:21px;display:flex;justify-content:space-between;align-items:baseline}
+h2.sec span{font-family:var(--body);font-size:12px;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0 20px;display:flex;flex-direction:column;gap:8px}
+.person{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:16px;background:#FFF;border:2px solid var(--border);box-shadow:0 3px 0 var(--border)}
+.person.me{background:var(--hl);border-color:var(--hl-b);box-shadow:0 3px 0 var(--hl-b)}
+.ava{width:36px;height:36px;flex-shrink:0;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700}
+.chip{font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap}
+.rank{border:2px solid;padding:0 7px}
+.cheer{width:48px;height:44px;flex-shrink:0;border-radius:12px;border:2px solid var(--border);background:#FFF;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.cheer.done{color:#D4365C;border-color:#F6C2CF;background:#FFF2F5}
+.feed{list-style:none;margin:0;padding:0 20px;display:flex;flex-direction:column;gap:6px}
+.feed li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:13px;line-height:1.45}
+.star{width:30px;height:30px;flex-shrink:0;border-radius:15px;background:var(--part);color:var(--on-part);display:flex;align-items:center;justify-content:center}
+.btn{height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--accent);color:#FFF;font-weight:700;font-size:15px;box-shadow:0 4px 0 var(--accent-d)}
+.btn.ghost{background:#FFF;color:var(--text);border:2px solid var(--border);box-shadow:0 3px 0 var(--border)}
+.btn.warn{background:#C2410C;box-shadow:0 4px 0 #8F2F08}
+.btn.sm{height:44px;padding:0 12px;font-size:13px}
+.btn.block{width:100%}
+.seg{margin:14px 20px 10px;padding:4px;border-radius:14px;background:var(--soft);display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:500}
+.seg button.on{background:#FFF;color:var(--text);font-weight:700;box-shadow:0 2px 0 var(--border)}
+.books{list-style:none;margin:0;padding:0 20px;display:flex;flex-direction:column;gap:6px}
+.books button{width:100%;min-height:50px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:14px;background:#FFF;border:2px solid var(--border);text-align:left}
+.books button.now{border-color:var(--hl-b)}
+.books .nm{width:84px;font-weight:700;font-size:15px}
+.books .ct{width:58px;text-align:right;font-size:12px;color:var(--muted)}
+.tag{width:52px;text-align:center;font-size:11px;font-weight:700;padding:3px 0;border-radius:10px}
+.chgrid{margin:0 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ch{height:48px;border-radius:14px;border:2px solid var(--border);background:#FFF;color:var(--muted);font-weight:700;font-size:15px;box-shadow:0 3px 0 var(--border)}
+.ch.on{background:var(--accent);border-color:var(--accent-d);color:#FFF;box-shadow:0 4px 0 var(--accent-d)}
+.ch.ro{cursor:default}
+.tablewrap{margin:0 0 0 20px;overflow-x:auto;border:2px solid var(--border);border-right:0;border-radius:16px 0 0 16px;-webkit-overflow-scrolling:touch}
+table.grid{border-collapse:separate;border-spacing:4px;padding:6px}
+table.grid th{font-size:11px;color:var(--muted);font-weight:700;min-width:32px}
+table.grid th.nm,table.grid td.nm{position:sticky;left:0;background:#FFF;z-index:1;text-align:left;min-width:70px;padding-right:4px;font-size:13px;white-space:nowrap}
+table.grid td.nm.me{color:#B34700}
+.cell{width:32px;height:32px;border-radius:8px;border:2px solid var(--border);background:#FFF;font-size:10px;font-weight:700;padding:0;color:var(--on-part)}
+.cell.p{background:var(--part);border-color:#E8B640}
+.cell.f{background:var(--accent);border-color:var(--accent-d)}
+.legend{margin:0 20px 10px;display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;border:2px solid var(--border);display:inline-block}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#FFF;border-top:2px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+nav.tabs button{border:0;background:transparent;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button.on{color:var(--text);font-weight:700}
+.names{margin:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.names button{height:56px;border-radius:14px;border:2px solid var(--border);background:#FFF;font-size:16px;font-weight:700;box-shadow:0 3px 0 var(--border)}
+.dots{display:flex;justify-content:center;gap:18px;padding:18px 0 22px}
+.dots i{width:16px;height:16px;border-radius:8px;border:2px solid #A9A3BE}
+.dots i.on{background:var(--text);border-color:var(--text)}
+.keys{margin:0 auto;max-width:300px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px}
+.keys button{height:60px;border-radius:14px;border:2px solid var(--border);background:#FFF;font-size:22px;box-shadow:0 3px 0 var(--border)}
+.keys button.blank{visibility:hidden}
+.keys button.bare{border:0;box-shadow:none;background:transparent}
+.err{margin:10px 20px 0;padding:10px 14px;border-radius:12px;background:#FDECEC;color:#9B1C1C;font-size:13px;line-height:1.5;text-align:center}
+.note{margin:14px 20px 0;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.6;color:#3F3A52}
+.badgegrid{margin:0 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.medal{width:56px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:17px;background:#F6F4FB;border:2px dashed #C9C2DC;color:#7A7490}
+.medal.on{background:var(--accent);border:2px solid var(--accent-d);color:#FFF;box-shadow:0 3px 0 var(--accent-d)}
+.badge b{font-size:12px;line-height:1.3}
+.badge small{font-size:11px;line-height:1.3;color:var(--muted)}
+.badge small.on{color:var(--accent-d)}
+.stamps{margin:0 20px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.stamps span{height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#F6F4FB;border:2px solid #ECE9F4;color:var(--muted)}
+.stamps span.nt{background:#FFF;border-color:#E2DCF2}
+.stamps span.on{background:var(--accent);border-color:var(--accent-d);color:#FFF}
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-top:12px;border-top:2px solid var(--border)}
+.ladder div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px}
+.ladder div.on{background:var(--soft);outline:2px solid var(--accent)}
+.rdot{width:34px;height:34px;border-radius:17px;border:2px solid;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:15px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.week div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.week i{width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:700;border:2px solid #ECE9F4;background:#FFF}
+.week i.ok{background:var(--me);border-color:var(--me)}
+.week i.rest{border:2px dashed #FF9A4D;color:#B34700}
+.week i.today{border-color:var(--me)}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.field label{font-size:13px;font-weight:700}
+.field input,.field select{height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--border);background:#FFF;font-size:15px;width:100%}
+.tools{margin:12px 20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tools button{min-height:64px;border-radius:14px;border:2px solid var(--border);background:#FFF;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 0 var(--border);padding:8px}
+.member{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:14px;border:2px solid var(--border);background:#FFF}
+.member .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:420px;width:calc(100% - 40px);padding:12px 16px;border-radius:14px;background:#1F1B2E;color:#FFF;font-size:14px;line-height:1.5;z-index:40;display:flex;align-items:center;gap:10px}
+.overlay{position:fixed;inset:0;background:rgba(31,27,46,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:#FFF;border-radius:22px 22px 0 0;padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-family:var(--head);font-weight:400;font-size:24px}
+.sheet .chgrid{margin:12px 0 0}
+.levelup{position:fixed;inset:0;z-index:60;background:#2A2142;color:#FFF;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:hidden}
+.levelup .big{width:132px;height:132px;border-radius:66px;border:5px solid;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:56px}
+.levelup h2{margin:26px 0 8px;font-family:var(--head);font-weight:400;font-size:36px}
+.levelup .box{margin-top:24px;width:100%;max-width:360px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;font-size:13px;color:#E4DCFF;text-align:left}
+.levelup .acts{margin-top:24px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
+.spark{position:absolute}
+.empty{margin:20px;padding:24px;border-radius:16px;background:var(--soft);text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}
+.loading{padding:80px 20px;text-align:center;color:var(--muted)}
+:focus-visible{outline:3px solid #2B6BFF;outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="shell" id="app"><div class="loading">불러오는 중…</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   말씀 퀘스트 — 청년부 성경 통독 체크
+   1) 아래 API_URL 에 구글 앱스 스크립트 '웹 앱 주소'를 붙여 넣으세요.
+      비워 두면 '체험 모드'로 열려요(기록이 이 기기에만 저장).
+   2) 이름은 APP_TITLE / APP_SUB 에서 바꿀 수 있어요.
+   ========================================================= */
+const API_URL = '';
+const APP_TITLE = '말씀 퀘스트';
+const APP_SUB = '청년부 성경 통독';
+
+/* ---------- 성경 데이터 ---------- */
+const BOOKS = [['창세기','창',50],['출애굽기','출',40],['레위기','레',27],['민수기','민',36],['신명기','신',34],['여호수아','수',24],['사사기','삿',21],['룻기','룻',4],['사무엘상','삼상',31],['사무엘하','삼하',24],['열왕기상','왕상',22],['열왕기하','왕하',25],['역대상','대상',29],['역대하','대하',36],['에스라','스',10],['느헤미야','느',13],['에스더','에',10],['욥기','욥',42],['시편','시',150],['잠언','잠',31],['전도서','전',12],['아가','아',8],['이사야','사',66],['예레미야','렘',52],['예레미야애가','애',5],['에스겔','겔',48],['다니엘','단',12],['호세아','호',14],['요엘','욜',3],['아모스','암',9],['오바댜','옵',1],['요나','욘',4],['미가','미',7],['나훔','나',3],['하박국','합',3],['스바냐','습',3],['학개','학',2],['스가랴','슥',14],['말라기','말',4],['마태복음','마',28],['마가복음','막',16],['누가복음','눅',24],['요한복음','요',21],['사도행전','행',28],['로마서','롬',16],['고린도전서','고전',16],['고린도후서','고후',13],['갈라디아서','갈',6],['에베소서','엡',6],['빌립보서','빌',4],['골로새서','골',4],['데살로니가전서','살전',5],['데살로니가후서','살후',3],['디모데전서','딤전',6],['디모데후서','딤후',4],['디도서','딛',3],['빌레몬서','몬',1],['히브리서','히',13],['야고보서','약',5],['베드로전서','벧전',5],['베드로후서','벧후',3],['요한일서','요일',5],['요한이서','요이',1],['요한삼서','요삼',1],['유다서','유',1],['요한계시록','계',22]];
+const OFF = []; (function(){ let s = 0; BOOKS.forEach((b, i) => { OFF[i] = s; s += b[2]; }); })();
+const TOTAL = 1189, OT_END = 929; // 0~928 구약, 929~1188 신약
+const EPOCH = 18262; // 2020-01-01
+const bookOf = (idx) => { let b = 0; while (b < 65 && OFF[b + 1] <= idx) b++; return b; };
+
+/* ---------- 작은 도구들 ---------- */
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const todayNum = () => Math.floor((Date.now() + 9 * 3600000) / 86400000) - EPOCH;
+const dayFromStr = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 - EPOCH : null; };
+const dayToDate = (d) => new Date((d + EPOCH) * 86400000);
+const strFromDay = (d) => { const t = dayToDate(d); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); };
+const md = (d) => { const t = dayToDate(d); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
+const weekday = (d) => (d + 2) % 7; // 0 = 월요일
+const weekId = (d) => Math.floor((d + 2) / 7);
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b; };
+const byName = (a, b) => a.localeCompare(b, 'ko');
+
+const ICON = {
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  book: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H20"/>',
+  medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 10 6 3h4l2 5 2-5h4l-2.5 7"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  flame: '<path d="M12 22c4 0 7-2.8 7-6.8 0-3.6-2.4-6-4.3-8.2-.4 2-1.6 3.4-2.9 3.9.2-3-1-5.9-3.3-7.9C8.4 6.5 5 9.4 5 15.2 5 19.2 8 22 12 22z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4M16 3v4"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  logout: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>'
+};
+const ic = (n, s = 22, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+/* ---------- 등급 ---------- */
+const RANKS = [
+  { min: 1, name: '브론즈', s: '동', bg: '#F3D9BC', bd: '#C98A4B', tx: '#6B3F12' },
+  { min: 11, name: '실버', s: '은', bg: '#E6E9EF', bd: '#8E97A8', tx: '#3E4656' },
+  { min: 31, name: '골드', s: '금', bg: '#FFE58A', bd: '#D9A400', tx: '#5C4300' },
+  { min: 61, name: '플래티넘', s: 'P', bg: '#DDF4F1', bd: '#4FB3A6', tx: '#1E5A52' },
+  { min: 91, name: '다이아', s: 'D', bg: '#E3ECFF', bd: '#5B7FE0', tx: '#233C8A' }
+];
+const rankIndex = (n) => { let r = -1; RANKS.forEach((x, i) => { if (n >= x.min) r = i; }); return r; };
+const rankChip = (m) => {
+  const r = RANKS[m.rank];
+  const stars = m.done > 0 ? ' ' + '★'.repeat(Math.min(m.done, 3)) + (m.done > 3 ? m.done : '') : '';
+  if (!r) return `<span class="chip" style="background:#F1EEFA;color:var(--muted)">새싹${stars}</span>`;
+  return `<span class="chip rank" style="background:${r.bg};border-color:${r.bd};color:${r.tx}">${r.s}${stars}</span>`;
+};
+
+/* ---------- 배지 40개 ---------- */
+const GROUPS = [
+  ['모세오경', '오경', 0, 4], ['역사서', '역사', 5, 16], ['시가서', '시가', 17, 21], ['대선지서', '대선', 22, 26], ['소선지서', '소선', 27, 38],
+  ['복음서', '복음', 39, 42], ['바울서신', '바울', 44, 56], ['일반서신', '일반', 57, 64], ['구약 완독', '구약', 0, 38], ['신약 완독', '신약', 39, 65]
+];
+const groupHint = (m, a, b) => { const left = []; for (let i = a; i <= b; i++) if (!m.stamps.has(i)) left.push(BOOKS[i][1]); return left.length <= 2 ? left.join('·') + ' 남음' : left.length + '권 남음'; };
+const BADGES = [];
+const addB = (sec, label, mark, test, hint) => BADGES.push({ id: sec + ':' + label, sec, label, mark, test, hint });
+addB('시작', '첫 장', '1장', (m) => m.total >= 1, () => '한 장만 읽으면 돼요');
+addB('시작', '첫 책 완독', '1권', (m) => m.stamps.size >= 1, () => '짧은 책부터 도전!');
+GROUPS.forEach(([label, mark, a, b]) => addB('묶음 완독', label, mark, (m) => { for (let i = a; i <= b; i++) if (!m.stamps.has(i)) return false; return true; }, (m) => groupHint(m, a, b)));
+[50, 100, 300, 500, 700, 1000].forEach((n) => addB('읽은 분량', n.toLocaleString() + '장', String(n), (m) => m.total >= n, (m) => (n - m.total).toLocaleString() + '장 남음'));
+addB('읽은 분량', '1독 완주', '1189', (m) => m.done >= 1, (m) => (TOTAL - m.cur).toLocaleString() + '장 남음');
+[3, 7, 14, 30, 50, 100, 200, 365].forEach((n) => addB('연속 기록', n + '일 연속', n === 365 ? '365' : n + '일', (m) => m.best >= n, (m) => (n - m.streak) + '일 남음'));
+addB('함께하기', '첫 응원', '응원', (m) => m.sent >= 1, () => '친구에게 하트 하나!');
+addB('함께하기', '응원 10번 보내기', '10', (m) => m.sent >= 10, (m) => (10 - m.sent) + '번 남음');
+addB('함께하기', '응원 50번 받기', '50', (m) => m.recv >= 50, (m) => (50 - m.recv) + '번 남음');
+addB('함께하기', '팀 퀘스트 달성', '팀', (m) => m.quests >= 1, () => '다 함께 도전!');
+addB('함께하기', '팀 퀘스트 5회', '팀×5', (m) => m.quests >= 5, (m) => (5 - m.quests) + '회 남음');
+addB('도전', '하루 10장', '10장', (m) => m.maxDay >= 10, () => '하루에 10장');
+addB('도전', '하루 30장', '30장', (m) => m.maxDay >= 30, () => '하루에 30장');
+addB('도전', '한 주 개근', '주', (m) => m.weekFull, () => '쉼표 1번 OK');
+addB('도전', '한 달 개근', '달', (m) => m.monthFull, () => '쉼표 4번 OK');
+addB('도전', '구약·신약 같은 날', '구신', (m) => m.otnt, () => '하루에 둘 다');
+addB('도전', '짧은 책 하루에', '하루', (m) => m.shortDay, () => '5장 이하 책 하루에');
+addB('도전', '가장 짧은 장', '117', (m) => m.has117, () => '시편 117편');
+addB('도전', '가장 긴 장', '119', (m) => m.has119, () => '시편 119편');
+const SECTIONS = ['시작', '묶음 완독', '읽은 분량', '연속 기록', '함께하기', '도전'];
+
+/* ---------- 상태 ---------- */
+const S = {
+  data: null, ver: 0, cache: null, cacheVer: -1,
+  me: store.get('mq-me', null), admin: store.get('mq-admin', null),
+  view: 'home', myT: 'ot', gridT: 'ot', book: null, badgeOf: null,
+  loginName: null, pin: '', pin1: null, pinErr: '', adminErr: '',
+  range: false, modal: null, levelUp: null, toast: null
+};
+
+/* ---------- 서버와 이야기하기 ---------- */
+async function api(action, payload) {
+  const body = Object.assign({ action }, payload || {});
+  if (!API_URL) return Demo.handle(body);
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return res.json();
+}
+let pending = 0, chain = Promise.resolve();
+function send(action, payload, after) {
+  pending++;
+  chain = chain.then(() => api(action, payload)).then((res) => {
+    pending--;
+    if (!res || !res.ok) {
+      showToast((res && res.error) || '문제가 생겼어요. 다시 시도해 주세요.');
+      if (res && res.relogin) { S.me = null; store.del('mq-me'); }
+      if (res && res.readmin) { S.admin = null; store.del('mq-admin'); }
+      if (pending === 0) refresh();
+      return;
+    }
+    if (after) after(res);
+    if (pending === 0 && res.rows) setData(res);
+  }).catch(() => { pending--; showToast('연결이 잠깐 끊겼어요. 다시 시도해 주세요.'); if (pending === 0) refresh(); });
+  return chain;
+}
+function refresh() {
+  return api('state').then((res) => { if (res && res.ok && pending === 0) setData(res); })
+    .catch(() => { if (!S.data) document.getElementById('app').innerHTML = '<div class="loading">연결할 수 없어요. 인터넷을 확인하고 새로고침해 주세요.</div>'; });
+}
+function setData(res) {
+  S.data = res; S.ver++;
+  if (S.me && !res.members.some((m) => m.name === S.me.name)) { S.me = null; store.del('mq-me'); }
+  checkRank();
+  render();
+}
+
+/* ---------- 계산 ---------- */
+function derive() {
+  if (S.cacheVer === S.ver && S.cache) return S.cache;
+  const D = S.data, season = D.settings.season, today = D.today;
+  const M = {};
+  D.members.forEach((mb) => {
+    M[mb.name] = { name: mb.name, round: mb.round, done: mb.round - 1, hasPin: mb.hasPin, locked: mb.locked,
+      curData: {}, cur: 0, total: 0, stamps: new Set(), days: new Map(), dayOT: new Set(), dayNT: new Set(),
+      has117: false, has119: false, shortDay: false, sent: D.cheers.sent[mb.name] || 0, recv: D.cheers.recv[mb.name] || 0 };
+  });
+  const teamDay = new Map();
+  D.rows.forEach((r) => {
+    const m = M[r.name]; if (!m) return;
+    const keys = Object.keys(r.data);
+    if (r.season === season && r.round === m.round) { m.curData = r.data; m.cur = keys.length; }
+    m.total += keys.length;
+    const perBook = new Array(66).fill(0), bookDays = BOOKS.map(() => new Set());
+    keys.forEach((k) => {
+      const idx = +k, d = r.data[k], b = bookOf(idx);
+      perBook[b]++; bookDays[b].add(d);
+      m.days.set(d, (m.days.get(d) || 0) + 1);
+      (idx < OT_END ? m.dayOT : m.dayNT).add(d);
+      if (idx === OFF[18] + 116) m.has117 = true;
+      if (idx === OFF[18] + 118) m.has119 = true;
+      if (r.season === season) teamDay.set(d, (teamDay.get(d) || 0) + 1);
+    });
+    perBook.forEach((n, b) => { if (n === BOOKS[b][2]) { m.stamps.add(b); if (BOOKS[b][2] <= 5 && bookDays[b].size === 1) m.shortDay = true; } });
+  });
+  // 팀 퀘스트
+  const q = questInfo(D, teamDay, Object.keys(M).length);
+  Object.values(M).forEach((m) => {
+    m.pct = Math.floor(m.cur / TOTAL * 100);
+    m.curBook = new Array(66).fill(0);
+    Object.keys(m.curData).forEach((k) => m.curBook[bookOf(+k)]++);
+    m.maxDay = 0; m.days.forEach((n) => { if (n > m.maxDay) m.maxDay = n; });
+    m.otnt = [...m.dayOT].some((d) => m.dayNT.has(d));
+    const st = streaks(m.days, today); m.streak = st.cur; m.best = st.best; m.restWeeks = st.rest;
+    m.weekFull = fullWeek(m.days, today); m.monthFull = fullMonth(m.days, today);
+    m.quests = q.completed;
+    m.earned = BADGES.filter((b) => b.test(m)).map((b) => b.id);
+    m.count = m.earned.length + m.stamps.size;
+    m.rank = rankIndex(m.count);
+  });
+  const list = Object.values(M).sort((a, b) => byName(a.name, b.name));
+  const avg = list.length ? Math.round(list.reduce((s, m) => s + m.cur, 0) / list.length) : 0;
+  S.cache = { M, list, avg, quest: q, teamDay }; S.cacheVer = S.ver;
+  return S.cache;
+}
+function streaks(days, today) {
+  if (!days.size) return { cur: 0, best: 0, rest: new Set() };
+  const first = Math.min(...days.keys());
+  let cur = 0, best = 0; const rest = new Set();
+  for (let d = first; d <= today; d++) {
+    if (days.has(d)) cur++;
+    else if (d === today) { /* 오늘은 아직 기회가 있어요 */ }
+    else if (cur > 0 && !rest.has(weekId(d))) rest.add(weekId(d)); // 일주일에 하루는 쉬어도 이어져요
+    else cur = 0;
+    if (cur > best) best = cur;
+  }
+  return { cur, best, rest };
+}
+function fullWeek(days, today) {
+  const seen = new Map();
+  days.forEach((n, d) => { const w = weekId(d); seen.set(w, (seen.get(w) || 0) + 1); });
+  for (const [w, n] of seen) if (n >= 6 && (w < weekId(today) || n === 7)) return true;
+  return false;
+}
+function fullMonth(days, today) {
+  const per = new Map();
+  days.forEach((n, d) => { const t = dayToDate(d); const k = t.getUTCFullYear() * 12 + t.getUTCMonth(); per.set(k, (per.get(k) || 0) + 1); });
+  const tt = dayToDate(today), curK = tt.getUTCFullYear() * 12 + tt.getUTCMonth();
+  for (const [k, n] of per) {
+    const y = Math.floor(k / 12), mo = k % 12, dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    if (n >= dim - 4 && (k < curK || n >= dim)) return true;
+  }
+  return false;
+}
+function questInfo(D, teamDay, count) {
+  const today = D.today, Q = D.settings.quest || { mode: 'auto' };
+  const weekly = Math.ceil(count * TOTAL / 365 * 7);
+  const sumDays = (a, b) => { let s = 0; for (let d = a; d <= b; d++) s += teamDay.get(d) || 0; return s; };
+  // 지난 주들 중 달성한 주 (자동 퀘스트)
+  let completed = Number(D.settings.questDone || 0);
+  const startDay = dayFromStr(D.settings.start);
+  const ws = today - weekday(today);
+  if (startDay != null) for (let w = startDay - weekday(startDay); w < ws; w += 7) if (weekly > 0 && sumDays(w, w + 6) >= weekly) completed++;
+  let info;
+  if (Q.mode === 'custom') {
+    const a = dayFromStr(Q.start), b = dayFromStr(Q.end);
+    if (Q.goalType === 'book') {
+      const bk = +Q.book || 0; let n = 0;
+      D.rows.forEach((r) => { if (r.season !== D.settings.season) return; let c = 0; for (let i = OFF[bk]; i < OFF[bk] + BOOKS[bk][2]; i++) if (r.data[i] != null && (a == null || r.data[i] >= a) && (b == null || r.data[i] <= b)) c++; if (c === BOOKS[bk][2]) n++; });
+      const people = Math.min(n, count);
+      info = { title: Q.title || ('다 함께 ' + BOOKS[bk][0] + ' 완독'), got: people, goal: count, unit: '명', period: (a != null ? md(a) : '') + ' – ' + (b != null ? md(b) : '') };
+    } else {
+      const got = a != null && b != null ? sumDays(a, Math.min(b, today)) : 0;
+      info = { title: Q.title || '팀 퀘스트', got, goal: Math.max(1, +Q.goal || 1), unit: '장', period: (a != null ? md(a) : '') + ' – ' + (b != null ? md(b) : '') };
+    }
+  } else {
+    info = { title: '이번 주 팀 퀘스트', got: sumDays(ws, ws + 6), goal: weekly, unit: '장', period: md(ws) + ' – ' + md(ws + 6) };
+  }
+  info.done = info.got >= info.goal && info.goal > 0;
+  if (info.done) completed++;
+  info.completed = completed;
+  return info;
+}
+function pace() {
+  const D = S.data, a = dayFromStr(D.settings.start), b = dayFromStr(D.settings.end), t = D.today;
+  if (a == null || b == null || b < a) return null;
+  const total = b - a + 1, el = Math.max(0, Math.min(total, t - a + 1));
+  return { before: t < a, dday: a - t, target: Math.round(TOTAL * el / total), pos: el / total * 100, endTxt: md(b) };
+}
+
+/* ---------- 등급 올라감 · 새 배지 ---------- */
+function checkRank() {
+  if (!S.me || !S.data) return;
+  const m = derive().M[S.me.name]; if (!m) return;
+  const key = 'mq-seen-' + S.me.name, seen = store.get(key, null);
+  if (seen) {
+    if (m.rank > seen.rank && m.rank >= 0) S.levelUp = { rank: m.rank, count: m.count };
+    else {
+      const fresh = m.earned.filter((id) => seen.earned.indexOf(id) < 0);
+      if (fresh.length) showToast('새 배지를 받았어요: ' + fresh.map((id) => id.split(':')[1]).join(', '));
+    }
+  }
+  store.set(key, { rank: m.rank, earned: m.earned });
+}
+
+/* ---------- 화면 그리기 ---------- */
+function render() {
+  const app = document.getElementById('app');
+  if (!S.data) return;
+  let html = API_URL ? '' : '<p class="demo"><b>체험 모드</b> · 기록이 이 기기에만 저장돼요. 구글 시트를 연결하면 모두와 공유돼요. (관리자 체험 비밀번호 0000)</p>';
+  const v = S.view;
+  html += '<main>' + (v === 'home' ? vHome() : v === 'grid' ? vGrid() : v === 'my' ? vMy() : v === 'badges' ? vBadges() : v === 'login' ? vLogin() : v === 'pin' ? vPin() : v === 'admin' ? vAdmin() : '') + '</main>';
+  if (['home', 'grid', 'my', 'badges'].indexOf(v) >= 0) html += vNav();
+  if (S.modal) html += `<div class="overlay" data-act="modal-bg"><div class="sheet" role="dialog" aria-modal="true">${S.modal}</div></div>`;
+  if (S.levelUp) html += vLevelUp();
+  const y = window.scrollY;
+  app.innerHTML = html;
+  window.scrollTo(0, y);
+}
+function vNav() {
+  const t = [['home', '전체 현황', 'users'], ['grid', '진도표', 'grid'], ['my', '내 통독', 'book'], ['badges', '배지', 'medal']];
+  return '<nav class="tabs" aria-label="메뉴">' + t.map(([k, l, i]) => `<button type="button" class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}" ${S.view === k ? 'aria-current="page"' : ''}>${ic(i)}${l}</button>`).join('') + '</nav>';
+}
+function topHeader(eyebrow, title, right) {
+  return `<header class="top"><div><p class="eyebrow">${esc(eyebrow)}</p><h1>${esc(title)}</h1></div><div class="row">${right || ''}</div></header>`;
+}
+function backHeader(title, act, extra) {
+  return `<div class="back"><button type="button" class="iconbtn" style="color:var(--text)" aria-label="뒤로" data-act="${act || 'nav'}" data-v="home">${ic('back', 22, 2)}</button><h1>${esc(title)}</h1>${extra || ''}</div>`;
+}
+
+function vHome() {
+  const C = derive(), me = S.me && C.M[S.me.name], p = pace(), q = C.quest;
+  const right = (me ? `<span class="pill">${ic('flame', 18)}${me.streak}일 연속</span>` : '') +
+    `<button type="button" class="iconbtn" aria-label="관리자 화면" data-act="nav" data-v="admin">${ic('lock', 20)}</button>`;
+  let h = topHeader(APP_SUB, APP_TITLE, right);
+  if (me) {
+    const r = RANKS[me.rank], nx = RANKS[me.rank + 1];
+    const lo = r ? r.min : 0, hi = nx ? nx.min : 106;
+    const prog = nx ? Math.round((me.count - lo) / (hi - lo) * 100) : 100;
+    h += `<section class="card"><div class="row" style="gap:12px">
+      <span style="width:50px;height:50px;flex-shrink:0;border-radius:25px;border:3px solid ${r ? r.bd : '#C9C2DC'};background:${r ? r.bg : '#F6F4FB'};color:${r ? r.tx : '#7A7490'};box-shadow:0 3px 0 ${r ? r.bd : '#C9C2DC'};display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:20px">${r ? r.s : '새싹'}</span>
+      <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">${esc(me.name)} · ${me.round}독째 ${me.pct}% <span class="muted" style="font-weight:500">(${me.cur}장)</span></div>
+      <div class="small muted" style="margin-top:2px">${r ? r.name + ' 등급' : '첫 배지를 받아 보세요'}${nx ? ' · ' + nx.name + '까지 배지·도장 ' + (hi - me.count) + '개' : ' · 최고 등급!'}</div></div></div>
+      <div class="bar" style="margin-top:12px;height:12px"><i style="width:${prog}%;background:var(--me)"></i></div>
+      <div class="between small muted" style="margin-top:8px"><span>배지 ${me.earned.length}/40 · 책 도장 ${me.stamps.size}/66</span><button type="button" class="btn ghost sm" style="height:36px" data-act="nav" data-v="badges">배지 보기</button></div></section>`;
+  } else {
+    h += `<section class="card"><div style="font-size:15px;font-weight:700">내 통독을 체크하려면 들어와 주세요</div><p class="small muted" style="margin:6px 0 12px;line-height:1.5">다른 사람의 기록은 누구나 볼 수 있고, 체크는 본인만 할 수 있어요.</p><button type="button" class="btn block" data-act="login-open">내 이름 찾기</button></section>`;
+  }
+  // 페이스 + 팀 퀘스트
+  h += `<section class="quest">`;
+  if (p) {
+    h += p.before ? `<div class="between small" style="font-weight:700"><span>1년 1독 페이스</span><span>시작까지 D-${p.dday}</span></div>`
+      : `<div class="between small" style="font-weight:700"><span>1독 페이스 · ${p.endTxt}까지</span><span>오늘 목표 ${p.target}장</span></div>
+         <div class="bar"><i style="width:${Math.min(100, C.avg / TOTAL * 100)}%"></i><span class="marker" style="left:${p.pos}%"></span></div>
+         <div class="h" style="font-size:19px">우리 평균 ${C.avg}장 · ${C.avg >= p.target ? (C.avg - p.target) + '장 앞서는 중!' : (p.target - C.avg) + '장 따라잡자!'}</div>`;
+  }
+  h += `<div style="height:1px;background:rgba(255,255,255,.25);margin:4px 0"></div>
+    <div class="between small" style="font-weight:700"><span>${esc(q.title)}</span><span>${esc(q.period)}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, q.got / q.goal * 100)}%"></i></div>
+    <div class="h" style="font-size:19px">${q.got} / ${q.goal}${q.unit} ${q.done ? '· 달성!' : ''}</div></section>`;
+  // 소식
+  const feed = S.data.feed.slice(0, 4);
+  if (feed.length) {
+    h += `<h2 class="sec">새 소식<span></span></h2><ul class="feed">` + feed.map((f) => {
+      const ago = timeAgo(f[0]);
+      return `<li><span class="star">${ic('star', 16)}</span><span style="flex:1"><b>${esc(f[1])}</b> 님이 ${esc(f[3])} <span class="muted small">${ago}</span></span></li>`;
+    }).join('') + '</ul>';
+  }
+  // 파티원
+  h += `<h2 class="sec">함께 읽는 ${C.list.length}명<span>이름순</span></h2>`;
+  if (!C.list.length) h += '<div class="empty">아직 등록된 사람이 없어요.<br>관리자 화면에서 이름을 추가해 주세요.</div>';
+  h += '<ul class="list">' + C.list.map((m) => {
+    const isMe = S.me && S.me.name === m.name;
+    const did = S.me && S.data.cheers.today.some((p2) => p2[0] === S.me.name && p2[1] === m.name);
+    const cheerBtn = isMe ? `<span class="cheer" aria-label="받은 응원 ${m.recv}번">${ic('heart', 16)}<span>${m.recv}</span></span>`
+      : `<button type="button" class="cheer ${did ? 'done' : ''}" data-act="cheer" data-name="${esc(m.name)}" aria-label="${esc(m.name)} 님 응원하기" ${did ? 'disabled' : ''}>${ic('heart', 16)}<span>${m.recv}</span></button>`;
+    return `<li class="person ${isMe ? 'me' : ''}"><span class="ava">${esc(m.name.charAt(0))}</span>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+        <div class="row" style="gap:6px"><span style="font-size:14px;font-weight:700">${esc(m.name)}</span>${rankChip(m)}${isMe ? '<span class="chip" style="background:var(--me);color:#FFF">나</span>' : ''}<span style="margin-left:auto;font-size:13px;font-weight:700">${m.pct}%</span></div>
+        <div class="bar" style="height:8px"><i style="width:${m.pct}%;background:${isMe ? 'var(--me)' : 'var(--accent)'}"></i></div>
+      </div>${cheerBtn}</li>`;
+  }).join('') + '</ul>';
+  if (S.me) h += `<div style="margin:18px 20px 0;text-align:center"><button type="button" class="btn ghost sm" data-act="logout">${esc(S.me.name)} 님 나가기</button></div>`;
+  return h;
+}
+function timeAgo(ts) {
+  const s = Math.max(0, (Date.now() - ts) / 1000);
+  if (s < 3600) return Math.max(1, Math.floor(s / 60)) + '분 전';
+  if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+  return Math.floor(s / 86400) + '일 전';
+}
+
+function vGrid() {
+  const C = derive(), ot = S.gridT === 'ot';
+  const range = ot ? [0, 38] : [39, 65];
+  let h = topHeader('모두의 기록 한눈에', '성경 진도표', '');
+  h += `<p class="small muted" style="margin:0 20px;line-height:1.55">순서와 상관없이 읽은 만큼 칸이 채워져요. 숫자는 그 책을 읽은 %예요. 칸을 누르면 장별 기록을 볼 수 있어요.</p>`;
+  h += `<div class="seg"><button type="button" class="${ot ? 'on' : ''}" data-act="gridT" data-t="ot">구약 39권</button><button type="button" class="${ot ? '' : 'on'}" data-act="gridT" data-t="nt">신약 27권</button></div>`;
+  h += `<div class="legend"><span><i></i>안 읽음</span><span><i style="background:var(--part);border-color:#E8B640"></i>읽는 중</span><span><i style="background:var(--accent);border-color:var(--accent-d)"></i>다 읽음</span></div>`;
+  if (!C.list.length) return h + '<div class="empty">아직 등록된 사람이 없어요.</div>';
+  h += '<div class="tablewrap"><table class="grid"><thead><tr><th class="nm" scope="col">이름</th>';
+  for (let b = range[0]; b <= range[1]; b++) h += `<th scope="col" title="${BOOKS[b][0]}">${BOOKS[b][1]}</th>`;
+  h += '</tr></thead><tbody>';
+  C.list.forEach((m) => {
+    const isMe = S.me && S.me.name === m.name;
+    h += `<tr><td class="nm ${isMe ? 'me' : ''}"><b>${esc(m.name)}</b></td>`;
+    for (let b = range[0]; b <= range[1]; b++) {
+      const n = m.curBook[b], pct = Math.floor(n / BOOKS[b][2] * 100);
+      const cls = n === BOOKS[b][2] ? 'f' : n > 0 ? 'p' : '';
+      h += `<td><button type="button" class="cell ${cls}" data-act="cell" data-name="${esc(m.name)}" data-b="${b}" aria-label="${esc(m.name)} ${BOOKS[b][0]} ${pct}%">${cls === 'p' ? pct : ''}</button></td>`;
+    }
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+
+function vMy() {
+  if (!S.me) return topHeader('내 통독', '로그인이 필요해요', '') + `<div class="empty">내 기록은 본인만 체크할 수 있어요.<br><br><button type="button" class="btn" data-act="login-open">내 이름 찾기</button></div>`;
+  const C = derive(), m = C.M[S.me.name];
+  if (S.book != null) return vBook(m, S.book);
+  const ot = S.myT === 'ot', range = ot ? [0, 38] : [39, 65];
+  let h = topHeader(m.name + ' 님 · ' + m.round + '독째', '내 통독', '');
+  h += `<section class="card"><div class="between"><span class="h" style="font-size:34px">${m.pct}%</span><span class="small muted">1,189장 중 <b style="color:var(--text)">${m.cur}장</b></span></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${m.pct}%;background:var(--me)"></i></div>
+    <div class="small muted" style="margin-top:8px">다 읽은 책 ${BOOKS.filter((b, i) => m.curBook[i] === b[2]).length}권 · 다 읽으면 ${m.round + 1}독으로 이어서 쌓여요</div></section>`;
+  h += `<div class="seg"><button type="button" class="${ot ? 'on' : ''}" data-act="myT" data-t="ot">구약 39권</button><button type="button" class="${ot ? '' : 'on'}" data-act="myT" data-t="nt">신약 27권</button></div>`;
+  h += '<ul class="books">';
+  for (let b = range[0]; b <= range[1]; b++) {
+    const n = m.curBook[b], t = BOOKS[b][2], done = n === t, now = n > 0 && !done;
+    h += `<li><button type="button" class="${now ? 'now' : ''}" data-act="book" data-b="${b}"><span class="nm">${BOOKS[b][0]}</span>
+      <span class="bar" style="flex:1;height:8px"><i style="width:${n / t * 100}%;background:${done ? 'var(--accent)' : 'var(--me)'}"></i></span>
+      <span class="ct">${n} / ${t}</span><span class="tag" style="${done ? 'background:var(--accent);color:#FFF' : now ? 'background:#FFF1E5;color:#B34700' : ''}">${done ? '완료' : now ? '읽는 중' : ''}</span></button></li>`;
+  }
+  return h + '</ul>';
+}
+function vBook(m, b) {
+  const [name, , t] = BOOKS[b], n = m.curBook[b];
+  let h = backHeader(name, 'book-close', `<span style="margin-left:auto;margin-right:8px;font-size:14px" class="muted"><b style="color:var(--text)">${n}</b> / ${t}장</span>`);
+  h += `<div style="margin:6px 20px 0" class="bar"><i style="width:${n / t * 100}%;background:var(--me)"></i></div>`;
+  h += `<p style="margin:14px 20px 12px;font-size:14px;line-height:1.6">읽은 장을 누르면 체크돼요. 다시 누르면 풀려요. 순서는 자유예요!</p><div class="chgrid">`;
+  for (let c = 1; c <= t; c++) {
+    const idx = OFF[b] + c - 1, on = m.curData[idx] != null;
+    h += `<button type="button" class="ch ${on ? 'on' : ''}" data-act="ch" data-i="${idx}" aria-pressed="${on}">${c}</button>`;
+  }
+  h += '</div>';
+  const left = []; for (let c = 1; c <= t; c++) if (m.curData[OFF[b] + c - 1] == null) left.push(c);
+  if (left.length && left.length < t) h += `<p class="note">아직 안 읽은 장 ${left.length}개 · ${left.slice(0, 20).join(', ')}${left.length > 20 ? ' …' : ''}</p>`;
+  h += `<div style="margin:16px 20px 0;display:flex;gap:8px">
+    <button type="button" class="btn ghost sm" style="flex:1" data-act="range-open">여러 장 한 번에</button>
+    <button type="button" class="btn ghost sm" style="flex:1" data-act="book-all" data-b="${b}" data-on="${n === t ? 0 : 1}">${n === t ? '이 책 모두 해제' : '이 책 모두 체크'}</button></div>`;
+  if (S.range) {
+    const opts = (sel) => Array.from({ length: t }, (_, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${i + 1}장</option>`).join('');
+    h += `<section class="card mt"><div class="row"><div class="field" style="flex:1;margin:0"><label for="rFrom">부터</label><select id="rFrom">${opts(1)}</select></div>
+      <div class="field" style="flex:1;margin:0"><label for="rTo">까지</label><select id="rTo">${opts(t)}</select></div></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn sm" style="flex:1" data-act="range-apply" data-b="${b}" data-on="1">체크</button><button type="button" class="btn ghost sm" style="flex:1" data-act="range-apply" data-b="${b}" data-on="0">해제</button></div></section>`;
+  }
+  return h;
+}
+
+function vBadges() {
+  const C = derive();
+  if (!C.list.length) return topHeader('배지', '배지 모음', '') + '<div class="empty">아직 등록된 사람이 없어요.</div>';
+  const who = S.badgeOf || (S.me && S.me.name) || C.list[0].name;
+  const m = C.M[who] || C.list[0];
+  const isMe = S.me && S.me.name === m.name;
+  let h = topHeader(isMe ? '나의 도전' : m.name + ' 님의 배지', isMe ? '내 배지 모음' : '배지 모음', '');
+  h += `<div class="field" style="margin:0 20px 12px"><label for="badgeWho">누구의 배지를 볼까요?</label><select id="badgeWho" data-change="badgeWho">${C.list.map((x) => `<option ${x.name === m.name ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>`;
+  const r = RANKS[m.rank], nx = RANKS[m.rank + 1];
+  h += `<section class="card"><div class="row" style="gap:14px">
+    <span style="width:72px;height:72px;flex-shrink:0;border-radius:36px;border:3px solid ${r ? r.bd : '#C9C2DC'};background:${r ? r.bg : '#F6F4FB'};color:${r ? r.tx : '#7A7490'};box-shadow:0 4px 0 ${r ? r.bd : '#C9C2DC'};display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:26px">${r ? r.s : '새싹'}</span>
+    <div><div class="small muted">지금 등급${m.done ? ' · ' + '★'.repeat(Math.min(3, m.done)) + ' ' + m.done + '독 완주' : ''}</div><div class="h" style="font-size:28px;line-height:1.15">${r ? r.name : '시작 전'} · ${m.count}개</div><div class="small muted">배지 ${m.earned.length}개 + 책 도장 ${m.stamps.size}개</div></div></div>`;
+  if (nx) {
+    const lo = r ? r.min : 0;
+    h += `<div class="between small" style="font-weight:700;margin-top:14px"><span>다음 등급 '${nx.name}'까지</span><span style="color:#6A3CF0">${nx.min - m.count}개 남음</span></div><div class="bar" style="margin-top:6px;height:12px"><i style="width:${(m.count - lo) / (nx.min - lo) * 100}%"></i></div>`;
+  }
+  h += '<div class="ladder" style="margin-top:14px">' + RANKS.map((x, i) => `<div class="${i === m.rank ? 'on' : ''}"><span class="rdot" style="background:${x.bg};border-color:${x.bd};color:${x.tx}">${x.s}</span><b class="small">${x.name}</b><span class="muted" style="font-size:10px">${x.min}–${RANKS[i + 1] ? RANKS[i + 1].min - 1 : 106}</span></div>`).join('') + '</div>';
+  h += '<p class="small muted" style="margin:10px 0 0;line-height:1.55">배지 40개와 책 도장 66개, 모두 106개를 모을수록 등급이 올라가요. 성경 한 바퀴를 다 읽을 때마다 ★가 붙어요.</p></section>';
+  // 연속 기록
+  const t = S.data.today, ws = t - weekday(t), days = ['월', '화', '수', '목', '금', '토', '일'];
+  h += `<section class="card mt" style="background:#FFF6EE;border-color:#FFD2AE;box-shadow:0 4px 0 #FFD2AE">
+    <div class="row" style="color:#B34700">${ic('flame', 22)}<span class="h" style="font-size:22px">지금 ${m.streak}일 연속</span><span class="small muted" style="margin-left:auto">최고 기록 ${m.best}일</span></div>
+    <div class="week" style="margin-top:10px">` + days.map((dn, i) => {
+      const d = ws + i, read = m.days.has(d), rest = !read && d < t && m.restWeeks.has(weekId(d)) && m.streak > 0;
+      return `<div><i class="${read ? 'ok' : rest ? 'rest' : d === t ? 'today' : ''}">${rest ? '쉼' : ''}</i>${dn}</div>`;
+    }).join('') + `</div><p class="small" style="margin:10px 0 0;line-height:1.55;color:#5A3A1E"><b>너그러운 규칙</b> · 일주일에 하루는 쉬어도 연속 기록이 이어져요. 쉼표는 매주 월요일에 다시 생겨요.</p></section>`;
+  // 배지 섹션
+  SECTIONS.forEach((sec) => {
+    const list = BADGES.filter((b) => b.sec === sec);
+    const got = list.filter((b) => m.earned.indexOf(b.id) >= 0).length;
+    h += `<h2 class="sec">${sec}<span>${got} / ${list.length}</span></h2><div class="badgegrid">` + list.map((b) => {
+      const on = m.earned.indexOf(b.id) >= 0;
+      return `<div class="badge"><span class="medal ${on ? 'on' : ''}">${esc(b.mark)}</span><b>${esc(b.label)}</b><small class="${on ? 'on' : ''}">${on ? '획득' : esc(b.hint(m))}</small></div>`;
+    }).join('') + '</div>';
+  });
+  h += `<h2 class="sec">책 완독 도장 66<span>${m.stamps.size}권 완독</span></h2><p class="small muted" style="margin:0 20px 10px">순서와 상관없이 다 읽은 책에 도장이 찍혀요.</p><div class="stamps">` +
+    BOOKS.map((b, i) => `<span class="${m.stamps.has(i) ? 'on' : i >= 39 ? 'nt' : ''}" title="${b[0]}">${b[1]}</span>`).join('') + '</div>';
+  return h;
+}
+
+function vLogin() {
+  const C = derive();
+  let h = backHeader('내 이름 찾기', 'nav');
+  h += '<p style="margin:6px 20px 16px;font-size:14px;line-height:1.6" class="muted">내 이름을 누르세요. 명단에 없다면 관리자에게 등록을 부탁해 주세요.</p>';
+  if (!C.list.length) return h + '<div class="empty">아직 등록된 사람이 없어요.</div>';
+  return h + '<div class="names">' + C.list.map((m) => `<button type="button" data-act="pick" data-name="${esc(m.name)}">${esc(m.name)}</button>`).join('') + '</div>';
+}
+function vPin() {
+  const C = derive(), m = C.M[S.loginName];
+  if (!m) { S.view = 'login'; return vLogin(); }
+  const setting = !m.hasPin;
+  const title = setting ? (S.pin1 ? '한 번 더 입력해 주세요' : '비밀번호 정하기') : '비밀번호 입력';
+  const sub = setting ? (S.pin1 ? '방금 정한 숫자 4자리를 다시 눌러 주세요.' : '처음 오셨네요! 내 기록을 지킬 숫자 4자리를 정해 주세요.') : '내 숫자 4자리를 눌러 주세요.';
+  let h = backHeader('', 'login-open');
+  h += `<div style="margin:0 20px;padding:14px 16px;border-radius:14px;border:2px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ava">${esc(m.name.charAt(0))}</span><div style="flex:1"><div class="small muted">선택한 이름</div><b style="font-size:16px">${esc(m.name)}</b></div><button type="button" class="btn ghost sm" data-act="login-open">이름 바꾸기</button></div>`;
+  h += `<div style="text-align:center;padding:26px 20px 0"><h2 class="h" style="margin:0;font-size:28px">${title}</h2><p class="muted" style="margin:8px 0 0;font-size:14px;line-height:1.6">${sub}</p></div>`;
+  h += '<div class="dots" aria-label="입력한 자리 수 ' + S.pin.length + '">' + [0, 1, 2, 3].map((i) => `<i class="${i < S.pin.length ? 'on' : ''}"></i>`).join('') + '</div>';
+  h += '<div class="keys">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k) => k === '' ? '<button type="button" class="blank" tabindex="-1" aria-hidden="true"></button>' : k === 'del' ? `<button type="button" class="bare" data-act="key-del" aria-label="지우기">←</button>` : `<button type="button" data-act="key" data-k="${k}">${k}</button>`).join('') + '</div>';
+  if (S.pinErr) h += `<p class="err" role="alert">${esc(S.pinErr)}</p>`;
+  h += '<p class="note">한 번 들어오면 이 기기에서는 다음부터 자동으로 들어와요. 비밀번호를 잊었다면 관리자에게 초기화를 부탁하세요. 기록은 그대로 남아요.</p>';
+  return h;
+}
+
+function vAdmin() {
+  let h = backHeader('관리자', 'nav');
+  if (!S.admin) {
+    h += `<p style="margin:6px 20px 0;font-size:14px;line-height:1.6" class="muted">관리자 비밀번호를 넣어 주세요.</p>
+      <div style="margin:12px 20px 0" class="field"><label for="adminPin">관리자 비밀번호</label><input id="adminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>
+      <div style="margin:14px 20px 0"><button type="button" class="btn block" data-act="admin-login">들어가기</button></div>`;
+    if (S.adminErr) h += `<p class="err" role="alert">${esc(S.adminErr)}</p>`;
+    return h;
+  }
+  const C = derive(), st = S.data.settings, Q = st.quest || { mode: 'auto' };
+  h += `<div class="tools">
+    <button type="button" data-act="csv">${ic('download', 20)}엑셀로 내려받기</button>
+    <button type="button" data-act="m-period">${ic('calendar', 20)}통독 기간 설정</button>
+    <button type="button" data-act="m-quest">${ic('flag', 20)}팀 퀘스트 설정</button>
+    <button type="button" data-act="m-season">${ic('refresh', 20)}새 통독 시작</button></div>`;
+  h += `<p class="note">통독 기간 ${esc(st.start)} ~ ${esc(st.end)} · 시즌 ${st.season} · 팀 퀘스트: ${Q.mode === 'custom' ? '직접 설정' : '자동(매주)'}</p>`;
+  h += `<section class="card mt"><div class="field" style="margin:0"><label for="newName">새 참여자 이름</label>
+    <div class="row"><input id="newName" type="text" maxlength="12" placeholder="예: 홍길동" style="flex:1;min-width:0;height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--border);font-size:15px"><button type="button" class="btn sm" data-act="add">추가</button></div></div></section>`;
+  h += `<h2 class="sec">참여자 ${C.list.length}명<span>PIN 5번 틀리면 10분 잠금</span></h2><ul class="list">`;
+  h += C.list.map((m) => {
+    const status = m.locked ? '<span style="color:#9B1C1C;font-weight:700">잠김 · PIN 5번 틀림</span>' : m.hasPin ? 'PIN 설정됨' : '<span style="color:#8A5A00">아직 첫 접속 전</span>';
+    return `<li class="member"><div class="info"><b>${esc(m.name)}</b><span class="small muted">${status} · ${m.round}독째 ${m.pct}%</span></div>
+      ${m.locked ? `<button type="button" class="btn ghost sm" data-act="unlock" data-name="${esc(m.name)}">잠금 풀기</button>` : ''}
+      <button type="button" class="btn ghost sm" data-act="m-reset" data-name="${esc(m.name)}">PIN 초기화</button>
+      <button type="button" class="iconbtn" aria-label="${esc(m.name)} 삭제" data-act="m-del" data-name="${esc(m.name)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button></li>`;
+  }).join('') + '</ul>';
+  h += `<div style="margin:18px 20px 0;text-align:center"><button type="button" class="btn ghost sm" data-act="admin-out">${ic('logout', 18)} 관리자 나가기</button></div>`;
+  return h;
+}
+
+function vLevelUp() {
+  const L = S.levelUp, r = RANKS[L.rank], nx = RANKS[L.rank + 1];
+  const sp = (x, y, s, c) => `<svg class="spark" style="left:${x}%;top:${y}%" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="${c}"/></svg>`;
+  return `<div class="levelup" role="dialog" aria-modal="true" aria-label="등급이 올라갔어요">
+    ${sp(12, 14, 22, '#FFE58A')}${sp(80, 18, 16, '#B9A3FF')}${sp(18, 36, 12, '#FF9A4D')}${sp(84, 40, 24, '#FFE58A')}${sp(10, 70, 14, '#B9A3FF')}${sp(86, 74, 12, '#FF9A4D')}
+    <p style="margin:0 0 18px;font-size:14px;font-weight:700;color:#D9CCFF;letter-spacing:.08em">등급이 올라갔어요!</p>
+    <span class="big" style="background:${r.bg};border-color:${r.bd};color:${r.tx};box-shadow:0 8px 0 ${r.bd}">${r.s}</span>
+    <h2>${r.name} 달성!</h2>
+    <p style="margin:0;font-size:15px;line-height:1.6;color:#E4DCFF">${esc(S.me ? S.me.name : '')} 님, 배지와 책 도장을<br>모두 <b style="color:#FFE58A">${L.count}개</b> 모았어요.</p>
+    ${nx ? `<div class="box"><div class="between"><span>다음 등급 ${nx.name}까지</span><b style="color:#FFF">${nx.min - L.count}개</b></div></div>` : ''}
+    <div class="acts"><button type="button" class="btn" style="background:#FFE58A;color:#3A2B00;box-shadow:0 4px 0 #D9A400;font-family:var(--head);font-size:20px" data-act="lv-share">모두에게 알리기</button>
+    <button type="button" class="btn ghost" style="background:transparent;color:#FFF;border-color:rgba(255,255,255,.3);box-shadow:none" data-act="lv-close">계속 읽기</button></div></div>`;
+}
+
+/* ---------- 알림 ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<div class="toast">${ic('check', 18, 2.4)}<span>${esc(msg)}</span></div>`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.innerHTML = ''; }, 2800);
+}
+function openModal(html) { S.modal = html; render(); }
+function closeModal() { S.modal = null; render(); }
+
+/* ---------- 버튼 동작 ---------- */
+function myRow() {
+  const D = S.data, m = D.members.find((x) => x.name === S.me.name);
+  let r = D.rows.find((x) => x.name === S.me.name && x.season === D.settings.season && x.round === m.round);
+  if (!r) { r = { name: S.me.name, season: D.settings.season, round: m.round, data: {} }; D.rows.push(r); }
+  return r;
+}
+function toggle(idxs, on) {
+  if (!S.me) return;
+  const r = myRow(), t = S.data.today;
+  idxs.forEach((i) => { if (on) { if (r.data[i] == null) r.data[i] = t; } else delete r.data[i]; });
+  S.ver++; render();
+  send('toggle', { name: S.me.name, token: S.me.token, idxs, on: !!on });
+}
+function submitPin() {
+  const C = derive(), m = C.M[S.loginName];
+  if (!m.hasPin && !S.pin1) { S.pin1 = S.pin; S.pin = ''; S.pinErr = ''; render(); return; }
+  if (!m.hasPin && S.pin1 !== S.pin) { S.pin1 = null; S.pin = ''; S.pinErr = '두 번 입력한 숫자가 달라요. 처음부터 다시 정해 주세요.'; render(); return; }
+  const pin = S.pin;
+  api('login', { name: S.loginName, pin }).then((res) => {
+    if (!res.ok) { S.pin = ''; S.pin1 = null; S.pinErr = res.error; return refresh().then(render); }
+    S.me = { name: S.loginName, token: res.token }; store.set('mq-me', S.me);
+    S.pin = ''; S.pin1 = null; S.pinErr = ''; S.view = 'my'; S.book = null;
+    refresh().then(() => showToast(res.first ? '비밀번호를 정했어요. 환영해요!' : '반가워요, ' + S.me.name + ' 님!'));
+  }).catch(() => { S.pin = ''; S.pinErr = '연결이 잠깐 끊겼어요. 다시 눌러 주세요.'; render(); });
+}
+function csv() {
+  const C = derive();
+  const head = ['이름', 'N독째', '이번 시즌 읽은 장', '진도(%)', '평생 읽은 장', '연속 기록', '최고 연속', '배지', '책 도장', '등급', '받은 응원', '보낸 응원'].concat(BOOKS.map((b) => b[0]));
+  const rows = C.list.map((m) => [m.name, m.round, m.cur, m.pct, m.total, m.streak, m.best, m.earned.length, m.stamps.size, RANKS[m.rank] ? RANKS[m.rank].name : '새싹', m.recv, m.sent].concat(m.curBook));
+  const q = (v) => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const text = '﻿' + [head].concat(rows).map((r) => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = '성경통독_기록_' + strFromDay(S.data.today) + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const A = {
+  nav: (d) => { S.view = d.v; S.book = null; S.range = false; window.scrollTo(0, 0); render(); },
+  gridT: (d) => { S.gridT = d.t; render(); },
+  myT: (d) => { S.myT = d.t; render(); },
+  book: (d) => { S.book = +d.b; S.range = false; window.scrollTo(0, 0); render(); },
+  'book-close': () => { S.book = null; S.range = false; render(); },
+  ch: (d) => { const i = +d.i, m = derive().M[S.me.name]; toggle([i], m.curData[i] == null); },
+  'book-all': (d) => { const b = +d.b, idxs = []; for (let i = OFF[b]; i < OFF[b] + BOOKS[b][2]; i++) idxs.push(i); toggle(idxs, d.on === '1'); },
+  'range-open': () => { S.range = !S.range; render(); },
+  'range-apply': (d) => {
+    const b = +d.b; let a = +document.getElementById('rFrom').value, z = +document.getElementById('rTo').value;
+    if (a > z) [a, z] = [z, a];
+    const idxs = []; for (let c = a; c <= z; c++) idxs.push(OFF[b] + c - 1);
+    S.range = false; toggle(idxs, d.on === '1');
+  },
+  'login-open': () => { S.view = 'login'; S.pinErr = ''; window.scrollTo(0, 0); render(); },
+  pick: (d) => { S.loginName = d.name; S.pin = ''; S.pin1 = null; S.pinErr = ''; S.view = 'pin'; render(); },
+  key: (d) => { if (S.pin.length >= 4) return; S.pin += d.k; S.pinErr = ''; render(); if (S.pin.length === 4) setTimeout(submitPin, 120); },
+  'key-del': () => { S.pin = S.pin.slice(0, -1); render(); },
+  logout: () => { if (S.me) api('logout', { name: S.me.name, token: S.me.token }).catch(() => {}); S.me = null; store.del('mq-me'); S.view = 'home'; render(); },
+  cheer: (d) => {
+    if (!S.me) { showToast('응원하려면 먼저 내 이름으로 들어와 주세요.'); return; }
+    S.data.cheers.today.push([S.me.name, d.name]); S.data.cheers.recv[d.name] = (S.data.cheers.recv[d.name] || 0) + 1; S.data.cheers.sent[S.me.name] = (S.data.cheers.sent[S.me.name] || 0) + 1; S.ver++;
+    showToast(d.name + ' 님에게 응원을 보냈어요!');
+    send('cheer', { name: S.me.name, token: S.me.token, to: d.name });
+  },
+  cell: (d) => {
+    const C = derive(), m = C.M[d.name], b = +d.b, t = BOOKS[b][2];
+    let g = ''; for (let c = 1; c <= t; c++) g += `<button type="button" class="ch ro ${m.curData[OFF[b] + c - 1] != null ? 'on' : ''}" tabindex="-1" aria-disabled="true">${c}</button>`;
+    const mine = S.me && S.me.name === m.name;
+    openModal(`<h3>${esc(m.name)} · ${BOOKS[b][0]}</h3><p class="small muted" style="margin:0">${m.curBook[b]} / ${t}장 읽음${mine ? '' : ' · 다른 사람의 기록은 볼 수만 있어요'}</p><div class="chgrid">${g}</div>
+      <div class="row" style="margin-top:16px">${mine ? `<button type="button" class="btn" style="flex:1" data-act="go-book" data-b="${b}">내 체크하러 가기</button>` : ''}<button type="button" class="btn ghost" style="flex:1" data-act="modal-close">닫기</button></div>`);
+  },
+  'go-book': (d) => { S.modal = null; S.view = 'my'; S.book = +d.b; window.scrollTo(0, 0); render(); },
+  'modal-close': closeModal,
+  'modal-bg': (d, el, ev) => { if (ev.target === el) closeModal(); },
+  'lv-close': () => { S.levelUp = null; render(); },
+  'lv-share': () => { const L = S.levelUp; S.levelUp = null; render(); send('post', { name: S.me.name, token: S.me.token, rank: L.rank }, () => showToast('모두에게 알렸어요!')); },
+  // 관리자
+  'admin-login': () => {
+    const pin = document.getElementById('adminPin').value.trim();
+    api('adminLogin', { pin }).then((res) => {
+      if (!res.ok) { S.adminErr = res.error; render(); return; }
+      S.admin = res.adminToken; store.set('mq-admin', S.admin); S.adminErr = ''; render();
+    }).catch(() => { S.adminErr = '연결이 잠깐 끊겼어요.'; render(); });
+  },
+  'admin-out': () => { if (S.admin) api('adminLogout', { adminToken: S.admin }).catch(() => {}); S.admin = null; store.del('mq-admin'); S.view = 'home'; render(); },
+  add: () => {
+    const el = document.getElementById('newName'), name = el.value.trim();
+    if (!name) { showToast('이름을 입력해 주세요.'); return; }
+    send('adminAdd', { adminToken: S.admin, name }, () => showToast(name + ' 님을 추가했어요.'));
+  },
+  unlock: (d) => send('adminUnlock', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님 잠금을 풀었어요.')),
+  'm-reset': (d) => openModal(`<h3>PIN 초기화</h3><p style="line-height:1.6">${esc(d.name)} 님의 비밀번호를 지울까요? 기록은 그대로 남고, 다음에 들어올 때 새 비밀번호를 정하게 돼요.</p><div class="row"><button type="button" class="btn" style="flex:1" data-act="do-reset" data-name="${esc(d.name)}">초기화</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
+  'do-reset': (d) => { closeModal(); send('adminResetPin', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님 PIN을 초기화했어요.')); },
+  'm-del': (d) => openModal(`<h3>참여자 삭제</h3><p style="line-height:1.6"><b>${esc(d.name)}</b> 님을 명단에서 지울까요? 이 사람의 체크 기록도 모두 지워지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" style="flex:1" data-act="do-del" data-name="${esc(d.name)}">삭제</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
+  'do-del': (d) => { closeModal(); send('adminDelete', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님을 삭제했어요.')); },
+  csv: () => csv(),
+  'm-period': () => { const st = S.data.settings; openModal(`<h3>통독 기간 설정</h3><p class="small muted" style="margin:0">1독 페이스(오늘 목표)를 이 기간으로 계산해요.</p><div class="field"><label for="pStart">시작일</label><input id="pStart" type="date" value="${esc(st.start)}"></div><div class="field"><label for="pEnd">끝나는 날</label><input id="pEnd" type="date" value="${esc(st.end)}"></div><div class="row" style="margin-top:16px"><button type="button" class="btn" style="flex:1" data-act="do-period">저장</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`); },
+  'do-period': () => { const s = document.getElementById('pStart').value, e = document.getElementById('pEnd').value; if (!s || !e || e < s) { showToast('날짜를 다시 확인해 주세요.'); return; } closeModal(); send('adminSettings', { adminToken: S.admin, start: s, end: e }, () => showToast('기간을 저장했어요.')); },
+  'm-quest': () => {
+    const Q = S.data.settings.quest || { mode: 'auto' }, t = S.data.today;
+    openModal(`<h3>팀 퀘스트 설정</h3>
+      <div class="field"><label for="qMode">방식</label><select id="qMode"><option value="auto" ${Q.mode !== 'custom' ? 'selected' : ''}>자동 · 매주 1독 페이스에 맞춰 목표가 정해져요</option><option value="custom" ${Q.mode === 'custom' ? 'selected' : ''}>직접 설정 · 기간과 목표를 정해요</option></select></div>
+      <p class="small muted" style="margin:8px 0 0;line-height:1.5">아래는 '직접 설정'일 때만 써요.</p>
+      <div class="field"><label for="qTitle">퀘스트 이름</label><input id="qTitle" type="text" maxlength="30" placeholder="예: 수련회 전 500장 읽기" value="${esc(Q.title || '')}"></div>
+      <div class="row"><div class="field" style="flex:1"><label for="qStart">시작</label><input id="qStart" type="date" value="${esc(Q.start || strFromDay(t))}"></div><div class="field" style="flex:1"><label for="qEnd">끝</label><input id="qEnd" type="date" value="${esc(Q.end || strFromDay(t + 13))}"></div></div>
+      <div class="field"><label for="qType">목표 종류</label><select id="qType"><option value="chapters" ${Q.goalType !== 'book' ? 'selected' : ''}>함께 읽을 장 수</option><option value="book" ${Q.goalType === 'book' ? 'selected' : ''}>다 함께 한 권 완독</option></select></div>
+      <div class="field"><label for="qGoal">장 수 (장 수 목표일 때)</label><input id="qGoal" type="number" min="1" inputmode="numeric" value="${esc(Q.goal || 300)}"></div>
+      <div class="field"><label for="qBook">책 (한 권 완독 목표일 때)</label><select id="qBook">${BOOKS.map((b, i) => `<option value="${i}" ${+Q.book === i ? 'selected' : ''}>${b[0]}</option>`).join('')}</select></div>
+      <div class="row" style="margin-top:16px"><button type="button" class="btn" style="flex:1" data-act="do-quest">저장</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`);
+  },
+  'do-quest': () => {
+    const v = (id) => document.getElementById(id).value;
+    const quest = { mode: v('qMode'), title: v('qTitle').trim(), start: v('qStart'), end: v('qEnd'), goalType: v('qType'), goal: Math.max(1, +v('qGoal') || 1), book: +v('qBook') };
+    if (quest.mode === 'custom' && (!quest.start || !quest.end || quest.end < quest.start)) { showToast('날짜를 다시 확인해 주세요.'); return; }
+    const C = derive(), Q = S.data.settings.quest || {};
+    const prevDone = Q.mode === 'custom' && C.quest.done; // 끝난 직접 퀘스트는 달성 횟수로 남겨요
+    closeModal(); send('adminQuest', { adminToken: S.admin, quest, prevDone }, () => showToast('팀 퀘스트를 저장했어요.'));
+  },
+  'm-season': () => { const t = S.data.today; openModal(`<h3>새 통독 시작</h3><p style="line-height:1.6">모두의 진도표가 0부터 다시 시작해요. 지난 기록은 지워지지 않고 배지·도장·N독 기록으로 남아요. <b>먼저 '엑셀로 내려받기'로 지금 기록을 저장해 두세요.</b></p><div class="field"><label for="sStart">새 시작일</label><input id="sStart" type="date" value="${strFromDay(t)}"></div><div class="field"><label for="sEnd">끝나는 날</label><input id="sEnd" type="date" value="${strFromDay(t + 364)}"></div><div class="row" style="margin-top:16px"><button type="button" class="btn warn" style="flex:1" data-act="do-season">새로 시작</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`); },
+  'do-season': () => { const s = document.getElementById('sStart').value, e = document.getElementById('sEnd').value; if (!s || !e || e < s) { showToast('날짜를 다시 확인해 주세요.'); return; } closeModal(); send('adminNewSeason', { adminToken: S.admin, start: s, end: e }, () => showToast('새 통독을 시작했어요!')); }
+};
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const f = A[el.dataset.act]; if (f) f(el.dataset, el, ev);
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target && ev.target.id === 'badgeWho') { S.badgeOf = ev.target.value; render(); }
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'adminPin') A['admin-login']();
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'newName') A.add();
+  if (ev.key === 'Escape' && S.modal) closeModal();
+});
+setInterval(() => { if (pending === 0 && !S.modal && document.visibilityState === 'visible' && ['home', 'grid', 'badges'].indexOf(S.view) >= 0) refresh(); }, 60000);
+
+/* =========================================================
+   체험 모드 (API_URL 이 비어 있을 때만 사용)
+   ========================================================= */
+const Demo = (() => {
+  const KEY = 'mq-demo-v1';
+  let db = store.get(KEY, null);
+  const save = () => store.set(KEY, db);
+  function seed() {
+    const t = todayNum(); let s = 7;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const names = ['김은혜', '박소망', '오온유', '윤성실', '이믿음', '정평강', '조이', '최사랑', '한기쁨'];
+    db = { settings: { start: strFromDay(t - 40), end: strFromDay(t + 324), season: 1, quest: { mode: 'auto' }, questDone: 0 },
+      members: names.map((n) => ({ name: n, pin: '', round: n === '정평강' ? 2 : 1, tokens: [] })), rows: [], cheers: [], feed: [] };
+    names.forEach((n, k) => {
+      if (n === '조이') return; // 직접 체험해 보세요
+      const data = {}, speed = 2 + Math.floor(rnd() * 6), startBook = [0, 39, 18, 5, 0, 0, 42, 7][k] || 0;
+      let idx = OFF[startBook];
+      for (let d = t - 38; d <= t - 1; d++) { if (rnd() < 0.2) continue; for (let c = 0; c < speed && idx < TOTAL; c++) data[idx++] = d; }
+      db.rows.push({ name: n, season: 1, round: n === '정평강' ? 2 : 1, data });
+      if (n === '정평강') { const full = {}; for (let i = 0; i < TOTAL; i++) full[i] = t - 60; db.rows.push({ name: n, season: 1, round: 1, data: full }); }
+    });
+    db.feed.push([Date.now() - 3600e3 * 50, '정평강', 'round', '1독을 완주했어요!']);
+    save();
+  }
+  if (!db) seed();
+  const state = () => {
+    const t = todayNum(), sent = {}, recv = {}, today = [];
+    db.cheers.forEach((c) => { sent[c[1]] = (sent[c[1]] || 0) + 1; recv[c[2]] = (recv[c[2]] || 0) + 1; if (c[3] === t) today.push([c[1], c[2]]); });
+    return JSON.parse(JSON.stringify({ ok: true, today: t, now: Date.now(), settings: db.settings,
+      members: db.members.map((m) => ({ name: m.name, round: m.round, hasPin: !!m.pin, locked: false })),
+      rows: db.rows, cheers: { sent, recv, today }, feed: db.feed.slice().sort((a, b) => b[0] - a[0]).slice(0, 30) }));
+  };
+  const auth = (q) => { const m = db.members.find((x) => x.name === q.name); if (!m || m.tokens.indexOf(q.token) < 0) throw { relogin: true, error: '다시 로그인해 주세요.' }; return m; };
+  const adm = (q) => { if (q.adminToken !== 'demo-admin') throw { readmin: true, error: '관리자 비밀번호를 다시 넣어 주세요.' }; };
+  const H = {
+    state: () => state(),
+    login: (q) => {
+      const m = db.members.find((x) => x.name === q.name); if (!m) return { ok: false, error: '명단에 없는 이름이에요.' };
+      if (!/^\d{4}$/.test(q.pin || '')) return { ok: false, error: '비밀번호는 숫자 4자리예요.' };
+      const first = !m.pin; if (first) m.pin = q.pin; else if (m.pin !== q.pin) return { ok: false, error: '비밀번호가 맞지 않아요.' };
+      const tok = 'demo-' + Math.random().toString(36).slice(2); m.tokens = [tok].concat(m.tokens).slice(0, 5); save();
+      return { ok: true, token: tok, first };
+    },
+    logout: (q) => { const m = db.members.find((x) => x.name === q.name); if (m) m.tokens = m.tokens.filter((x) => x !== q.token); save(); return { ok: true }; },
+    toggle: (q) => {
+      const m = auth(q), t = todayNum(), season = db.settings.season;
+      let r = db.rows.find((x) => x.name === m.name && x.season === season && x.round === m.round);
+      if (!r) { r = { name: m.name, season, round: m.round, data: {} }; db.rows.push(r); }
+      const before = new Set(); BOOKS.forEach((b, i) => { let c = 0; for (let k = OFF[i]; k < OFF[i] + b[2]; k++) if (r.data[k] != null) c++; if (c === b[2]) before.add(i); });
+      q.idxs.forEach((i) => { if (q.on) { if (r.data[i] == null) r.data[i] = t; } else delete r.data[i]; });
+      if (q.on) BOOKS.forEach((b, i) => { if (before.has(i)) return; let c = 0; for (let k = OFF[i]; k < OFF[i] + b[2]; k++) if (r.data[k] != null) c++; if (c === b[2]) db.feed.push([Date.now(), m.name, 'book', b[0] + josa(b[0], '을', '를') + ' 완독했어요!']); });
+      if (Object.keys(r.data).length >= TOTAL) { m.round++; db.feed.push([Date.now(), m.name, 'round', (m.round - 1) + '독을 완주했어요!']); }
+      save(); return state();
+    },
+    cheer: (q) => { const m = auth(q), t = todayNum(); if (db.cheers.some((c) => c[1] === m.name && c[2] === q.to && c[3] === t)) return { ok: false, error: '오늘은 이미 응원했어요.' }; db.cheers.push([Date.now(), m.name, q.to, t]); save(); return state(); },
+    post: (q) => { const m = auth(q), r = RANKS[q.rank]; if (!r) return { ok: false, error: '잘못된 요청이에요.' }; db.feed.push([Date.now(), m.name, 'rank', r.name + ' 등급이 되었어요!']); save(); return state(); },
+    adminLogin: (q) => q.pin === '0000' ? { ok: true, adminToken: 'demo-admin' } : { ok: false, error: '체험 모드 관리자 비밀번호는 0000이에요.' },
+    adminLogout: () => ({ ok: true }),
+    adminAdd: (q) => { adm(q); const n = String(q.name || '').trim().slice(0, 12); if (!n) return { ok: false, error: '이름을 입력해 주세요.' }; if (db.members.some((x) => x.name === n)) return { ok: false, error: '이미 있는 이름이에요.' }; db.members.push({ name: n, pin: '', round: 1, tokens: [] }); save(); return state(); },
+    adminDelete: (q) => { adm(q); db.members = db.members.filter((x) => x.name !== q.name); db.rows = db.rows.filter((x) => x.name !== q.name); save(); return state(); },
+    adminResetPin: (q) => { adm(q); const m = db.members.find((x) => x.name === q.name); if (m) { m.pin = ''; m.tokens = []; } save(); return state(); },
+    adminUnlock: (q) => { adm(q); return state(); },
+    adminSettings: (q) => { adm(q); db.settings.start = q.start; db.settings.end = q.end; save(); return state(); },
+    adminQuest: (q) => { adm(q); if (q.prevDone) db.settings.questDone = (db.settings.questDone || 0) + 1; db.settings.quest = q.quest; save(); return state(); },
+    adminNewSeason: (q) => { adm(q); db.settings.season++; db.settings.start = q.start; db.settings.end = q.end; db.feed.push([Date.now(), '관리자', 'season', '새 통독을 시작했어요!']); save(); return state(); }
+  };
+  return {
+    handle: (q) => new Promise((ok) => setTimeout(() => {
+      try { const f = H[q.action]; ok(f ? f(q) : { ok: false, error: '알 수 없는 요청이에요.' }); }
+      catch (e) { ok(Object.assign({ ok: false }, e)); }
+    }, 120))
+  };
+})();
+
+/* ---------- 시작 ---------- */
+refresh();
+</script>
+</body>
+</html>
