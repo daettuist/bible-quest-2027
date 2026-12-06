@@ -208,8 +208,8 @@ const dayFromStr = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
 const dayToDate = (d) => new Date((d + EPOCH) * 86400000);
 const strFromDay = (d) => { const t = dayToDate(d); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); };
 const md = (d) => { const t = dayToDate(d); return (t.getUTCMonth() + 1) + '/' + t.getUTCDate(); };
-const weekday = (d) => (d + 2) % 7; // 0 = 월요일
-const weekId = (d) => Math.floor((d + 2) / 7);
+const weekday = (d) => (d + 3) % 7; // 0 = 일요일 (한 주는 일요일에 시작해요)
+const weekId = (d) => Math.floor((d + 3) / 7);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b; };
 const byName = (a, b) => a.localeCompare(b, 'ko');
 
@@ -508,7 +508,7 @@ function vHome() {
     h += `<section class="card"><div style="font-size:15px;font-weight:700">내 통독을 체크하려면 들어와 주세요</div><p class="small muted" style="margin:6px 0 12px;line-height:1.5">다른 사람의 기록은 누구나 볼 수 있고, 체크는 본인만 할 수 있어요.</p><button type="button" class="btn block" data-act="login-open">내 이름 찾기</button></section>`;
   }
   // 이번 주 우리 모두
-  const t = S.data.today, ws = t - weekday(t), dn = ['월', '화', '수', '목', '금', '토', '일'];
+  const t = S.data.today, ws = t - weekday(t), dn = ['일', '월', '화', '수', '목', '금', '토'];
   const per = dn.map((_, i) => C.teamDay.get(ws + i) || 0);
   const week = per.reduce((a, b) => a + b, 0), max = Math.max(1, ...per);
   let last = 0; for (let d = ws - 7; d < ws; d++) last += C.teamDay.get(d) || 0;
@@ -658,13 +658,13 @@ function vBadges() {
   h += '<div class="ladder" style="margin-top:14px">' + RANKS.map((x, i) => `<div class="${i === m.rank ? 'on' : ''}"><span class="rdot" style="background:${x.bg};border-color:${x.bd};color:${x.tx}">${x.s}</span><b class="small">${x.name}</b><span class="muted" style="font-size:10px">${x.min}–${RANKS[i + 1] ? RANKS[i + 1].min - 1 : 106}</span></div>`).join('') + '</div>';
   h += '<p class="small muted" style="margin:10px 0 0;line-height:1.55">배지 40개와 책 도장 66개, 모두 106개를 모을수록 등급이 올라가요. 성경 한 바퀴를 다 읽을 때마다 ★가 붙어요.</p></section>';
   // 연속 기록
-  const t = S.data.today, ws = t - weekday(t), days = ['월', '화', '수', '목', '금', '토', '일'];
+  const t = S.data.today, ws = t - weekday(t), days = ['일', '월', '화', '수', '목', '금', '토'];
   h += `<section class="card mt" style="background:#FFF6EE;border-color:#FFD2AE;box-shadow:0 4px 0 #FFD2AE">
     <div class="row" style="color:#B34700">${ic('flame', 22)}<span class="h" style="font-size:22px">지금 ${m.streak}일 연속</span><span class="small muted" style="margin-left:auto">최고 기록 ${m.best}일</span></div>
     <div class="week" style="margin-top:10px">` + days.map((dn, i) => {
       const d = ws + i, read = m.days.has(d), rest = !read && d < t && m.restWeeks.has(weekId(d)) && m.streak > 0;
       return `<div><i class="${read ? 'ok' : rest ? 'rest' : d === t ? 'today' : ''}">${rest ? '쉼' : ''}</i>${dn}</div>`;
-    }).join('') + `</div><p class="small" style="margin:10px 0 0;line-height:1.55;color:#5A3A1E"><b>너그러운 규칙</b> · 일주일에 하루는 쉬어도 연속 기록이 이어져요. 쉼표는 매주 월요일에 다시 생겨요.</p></section>`;
+    }).join('') + `</div><p class="small" style="margin:10px 0 0;line-height:1.55;color:#5A3A1E"><b>너그러운 규칙</b> · 일주일에 하루는 쉬어도 연속 기록이 이어져요. 쉼표는 매주 일요일에 다시 생겨요.</p></section>`;
   // 배지 섹션
   SECTIONS.forEach((sec) => {
     const list = BADGES.filter((b) => b.sec === sec);
