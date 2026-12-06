@@ -140,6 +140,18 @@ nav.tabs button.on{color:var(--text);font-weight:700}
 .spark{position:absolute}
 .empty{margin:20px;padding:24px;border-radius:16px;background:var(--soft);text-align:center;font-size:14px;line-height:1.6;color:var(--muted)}
 .loading{padding:80px 20px;text-align:center;color:var(--muted)}
+.splash{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#FFF;text-align:center;padding:24px}
+.splash .logo{width:92px;height:92px;border-radius:28px;background:#FFF;color:var(--accent);box-shadow:0 6px 0 var(--accent-d);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.splash .name{margin:0;font-family:var(--head);font-size:40px;line-height:1.1}
+.splash .church{margin:0;font-size:14px;color:#E4DCFF}
+.splash .msg{margin:6px 0 0;font-size:15px;font-weight:700;min-height:22px}
+.dots3{display:flex;gap:8px;margin-top:28px}
+.dots3 i{width:10px;height:10px;border-radius:5px;background:#FFE58A;animation:bob 1s ease-in-out infinite}
+.dots3 i:nth-child(2){animation-delay:.15s}.dots3 i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-8px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots3 i{animation:none;opacity:1}}
+.syncing{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;padding:6px 12px;border-radius:16px;background:rgba(31,27,46,.85);color:#FFF;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.syncing i{width:12px;height:12px;border-radius:6px;border:2px solid rgba(255,255,255,.35);border-top-color:#FFF;animation:spin .8s linear infinite}
 .busy{position:fixed;inset:0;z-index:70;background:rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:17px;font-weight:700;color:var(--text)}
 .spin{width:44px;height:44px;border-radius:22px;border:5px solid var(--soft);border-top-color:var(--accent);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -155,7 +167,15 @@ nav.tabs button.on{color:var(--text);font-weight:700}
 </style>
 </head>
 <body>
-<div class="shell" id="app"><div class="loading">불러오는 중…</div></div>
+<div class="shell" id="app">
+  <div class="splash" role="status" aria-live="polite">
+    <span class="logo" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v16H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M4 20.5A1.5 1.5 0 0 0 5.5 22H20"/></svg></span>
+    <p class="name">말씀 퀘스트</p>
+    <p class="church">사송주님의교회 청년부</p>
+    <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
+    <p class="msg" id="splashMsg">말씀 퀘스트 입장 중…</p>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -290,12 +310,21 @@ function send(action, payload, after) {
   }).catch(() => { pending--; showToast('연결이 잠깐 끊겼어요. 다시 시도해 주세요.'); if (pending === 0) refresh(); });
   return chain;
 }
+const CACHE_KEY = 'mq-cache-' + (API_URL ? 'live' : 'demo');
 function refresh() {
-  return api('state').then((res) => { if (res && res.ok && pending === 0) setData(res); })
-    .catch(() => { if (!S.data) document.getElementById('app').innerHTML = '<div class="loading">연결할 수 없어요. 인터넷을 확인하고 새로고침해 주세요.</div>'; });
+  return api('state').then((res) => {
+    if (res && res.ok) { if (pending === 0) setData(res); return; }
+    throw new Error((res && res.error) || 'fail');
+  }).catch(() => {
+    if (S.data) { if (S.stale) { S.stale = false; render(); showToast('인터넷이 느려서 최신 기록을 못 불러왔어요. 잠시 뒤 새로고침해 주세요.'); } return; }
+    stopSplash();
+    document.getElementById('app').innerHTML = '<div class="loading">연결할 수 없어요. 인터넷을 확인하고 새로고침해 주세요.</div>';
+  });
 }
-function setData(res) {
-  S.data = res; S.ver++;
+function setData(res, fromCache) {
+  stopSplash();
+  S.data = res; S.ver++; S.stale = !!fromCache;
+  if (!fromCache) store.set(CACHE_KEY, res); // 다음에 열 때 바로 보여 주려고 저장해 둬요
   if (S.me && !res.members.some((m) => m.name === S.me.name)) { S.me = null; store.del('mq-me'); }
   checkRank();
   render();
@@ -435,7 +464,8 @@ function checkRank() {
 function render() {
   const app = document.getElementById('app');
   if (!S.data) return;
-  let html = API_URL ? '' : '<p class="demo"><b>체험 모드</b> · 기록이 이 기기에만 저장돼요. 구글 시트를 연결하면 모두와 공유돼요. (관리자 체험 비밀번호 0000)</p>';
+  let html = S.stale ? '<div class="syncing" role="status"><i aria-hidden="true"></i>최신 기록 불러오는 중</div>' : '';
+  html += API_URL ? '' : '<p class="demo"><b>체험 모드</b> · 기록이 이 기기에만 저장돼요. 구글 시트를 연결하면 모두와 공유돼요. (관리자 체험 비밀번호 0000)</p>';
   const v = S.view;
   html += '<main>' + (v === 'home' ? vHome() : v === 'grid' ? vGrid() : v === 'my' ? vMy() : v === 'badges' ? vBadges() : v === 'login' ? vLogin() : v === 'pin' ? vPin() : v === 'admin' ? vAdmin() : '') + '</main>';
   if (['home', 'grid', 'my', 'badges'].indexOf(v) >= 0) html += vNav();
@@ -972,7 +1002,16 @@ const Demo = (() => {
 })();
 
 /* ---------- 시작 ---------- */
-refresh();
+let splashTimer = null;
+function stopSplash() { clearInterval(splashTimer); splashTimer = null; }
+(function start() {
+  const msgs = ['말씀 퀘스트 입장 중…', '오늘 읽을 말씀을 펼치는 중…', '함께 읽는 친구들을 부르는 중…', '반짝이는 배지를 닦는 중…', '거의 다 왔어요!'];
+  let i = 0;
+  splashTimer = setInterval(() => { const el = document.getElementById('splashMsg'); if (!el || i >= msgs.length - 1) return stopSplash(); el.textContent = msgs[++i]; }, 1100);
+  const cached = store.get(CACHE_KEY, null);
+  if (cached && cached.ok && cached.rows) setData(cached, true); // 지난번 화면을 바로 보여 주고
+  refresh(); // 최신 기록은 뒤에서 받아와요
+})();
 </script>
 </body>
 </html>
