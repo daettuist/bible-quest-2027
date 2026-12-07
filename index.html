@@ -161,6 +161,9 @@ nav.tabs button.on{color:var(--text);font-weight:700}
 .weekbars .col{width:100%;max-width:30px;height:56px;border-radius:8px;background:rgba(255,255,255,.2);display:flex;align-items:flex-end;overflow:hidden}
 .weekbars .col i{display:block;width:100%;background:var(--part);border-radius:8px}
 .weekbars .now{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.week i.sun{background:#F4F2FA;border:2px solid #ECE9F4;color:#8B85A0;font-size:10px}
+.weekbars .col.sun{background:transparent;border:2px dashed rgba(255,255,255,.35);align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#E4DCFF}
+.mission{margin-top:12px;padding:14px;border-radius:14px;background:var(--soft)}
 .recent{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .first-tip{margin:0 20px 14px;padding:12px 14px;border-radius:12px;background:#FFF6D9;color:#5A3B00;font-size:13px;line-height:1.6}
 :focus-visible{outline:3px solid #2B6BFF;outline-offset:2px}
@@ -248,6 +251,36 @@ const rankChip = (m) => {
   return `<span class="chip rank" style="background:${r.bg};border-color:${r.bd};color:${r.tx}">${r.s}${stars}</span>`;
 };
 
+/* ---------- 리딩지저스 45주 통독 일정 ----------
+   주마다 읽을 분량(미션)을 정해요. 월~토 6일 동안 읽고, 주일은 쉬어요.
+   구약은 하루 약 5장, 신약은 하루 약 3장이 되도록 순서대로 나눴어요.
+   (책별 세부 범위는 리딩지저스 공식 통독표와 조금 다를 수 있어요) */
+const PLAN_WEEKS = 45, READ_DAYS = 6;
+const unitOf = (b) => (b === 18 ? '편' : '장');
+const PLAN = (() => {
+  const w = [];
+  const split = (from, to, n) => { for (let i = 0; i < n; i++) w.push([from + Math.round((to - from) * i / n), from + Math.round((to - from) * (i + 1) / n)]); };
+  split(0, OT_END, 31); split(OT_END, TOTAL, 14);
+  return w.map(([a, z]) => {
+    const b1 = bookOf(a), c1 = a - OFF[b1] + 1, b2 = bookOf(z - 1), c2 = z - 1 - OFF[b2] + 1;
+    const label = b1 === b2 ? `${BOOKS[b1][0]} ${c1}–${c2}${unitOf(b1)}` : `${BOOKS[b1][0]} ${c1}${unitOf(b1)} – ${BOOKS[b2][0]} ${c2}${unitOf(b2)}`;
+    return { a, z, n: z - a, label };
+  });
+})();
+function planInfo() {
+  const D = S.data, start = dayFromStr(D.settings.start), t = D.today;
+  if (start == null) return null;
+  const week0 = start - weekday(start), w = Math.floor((t - week0) / 7);
+  const wd = weekday(t), doneDays = wd === 0 ? 0 : wd; // 오늘까지 지난 읽기 날 수 (월=1 … 토=6)
+  let target = 0;
+  for (let i = 0; i < Math.min(w, PLAN_WEEKS); i++) target += PLAN[i].n;
+  if (w >= 0 && w < PLAN_WEEKS) target += Math.round(PLAN[w].n * doneDays / READ_DAYS);
+  return { before: t < start, dday: start - t, week: w, mission: w >= 0 && w < PLAN_WEEKS ? PLAN[w] : null, next: PLAN[Math.max(0, w)] || null,
+    over: w >= PLAN_WEEKS, target: Math.min(TOTAL, Math.max(0, target)), week0, endDay: week0 + PLAN_WEEKS * 7 - 1 };
+}
+const WEEKLY_PER_PERSON = 26; // 1년(45주)에 1,189장 ≈ 주 26장
+const weeklyGoal = (w, count) => count * WEEKLY_PER_PERSON;
+
 /* ---------- 배지 40개 ---------- */
 const GROUPS = [
   ['모세오경', '오경', 0, 4], ['역사서', '역사', 5, 16], ['시가서', '시가', 17, 21], ['대선지서', '대선', 22, 26], ['소선지서', '소선', 27, 38],
@@ -269,8 +302,8 @@ addB('함께하기', '팀 퀘스트 달성', '팀', (m) => m.quests >= 1, () => 
 addB('함께하기', '팀 퀘스트 5회', '팀×5', (m) => m.quests >= 5, (m) => (5 - m.quests) + '회 남음');
 addB('도전', '하루 10장', '10장', (m) => m.maxDay >= 10, () => '하루에 10장');
 addB('도전', '하루 30장', '30장', (m) => m.maxDay >= 30, () => '하루에 30장');
-addB('도전', '한 주 개근', '주', (m) => m.weekFull, () => '쉼표 1번 OK');
-addB('도전', '한 달 개근', '달', (m) => m.monthFull, () => '쉼표 4번 OK');
+addB('도전', '한 주 개근', '주', (m) => m.weekFull, () => '월~토, 쉼표 1번 OK');
+addB('도전', '한 달 개근', '달', (m) => m.monthFull, () => '주일 빼고, 쉼표 4번 OK');
 addB('도전', '구약·신약 같은 날', '구신', (m) => m.otnt, () => '하루에 둘 다');
 addB('도전', '짧은 책 하루에', '하루', (m) => m.shortDay, () => '5장 이하 책 하루에');
 addB('도전', '가장 짧은 장', '117', (m) => m.has117, () => '시편 117편');
@@ -367,7 +400,7 @@ function derive() {
     Object.keys(m.curData).forEach((k) => m.curBook[bookOf(+k)]++);
     m.maxDay = 0; m.days.forEach((n) => { if (n > m.maxDay) m.maxDay = n; });
     m.otnt = [...m.dayOT].some((d) => m.dayNT.has(d));
-    const st = streaks(m.days, today); m.streak = st.cur; m.best = st.best; m.restWeeks = st.rest;
+    const st = streaks(m.days, today); m.streak = st.cur; m.best = st.best; m.restWeeks = st.rest; m.restDays = st.restDays;
     m.weekFull = fullWeek(m.days, today); m.monthFull = fullMonth(m.days, today);
     m.quests = q.completed;
     m.earned = BADGES.filter((b) => b.test(m)).map((b) => b.id);
@@ -381,43 +414,46 @@ function derive() {
   return S.cache;
 }
 function streaks(days, today) {
-  if (!days.size) return { cur: 0, best: 0, rest: new Set() };
+  if (!days.size) return { cur: 0, best: 0, rest: new Set(), restDays: new Set() };
   const first = Math.min(...days.keys());
-  let cur = 0, best = 0; const rest = new Set();
+  let cur = 0, best = 0; const rest = new Set(), restDays = new Set();
   for (let d = first; d <= today; d++) {
-    if (days.has(d)) cur++;
+    if (weekday(d) === 0) { if (days.has(d)) cur++; }          // 주일은 쉬는 날: 안 읽어도 끊기지 않아요
+    else if (days.has(d)) cur++;
     else if (d === today) { /* 오늘은 아직 기회가 있어요 */ }
-    else if (cur > 0 && !rest.has(weekId(d))) rest.add(weekId(d)); // 일주일에 하루는 쉬어도 이어져요
+    else if (cur > 0 && !rest.has(weekId(d))) { rest.add(weekId(d)); restDays.add(d); } // 월~토 중 하루는 쉬어도 이어져요
     else cur = 0;
     if (cur > best) best = cur;
   }
-  return { cur, best, rest };
+  return { cur, best, rest, restDays };
 }
 function fullWeek(days, today) {
   const seen = new Map();
-  days.forEach((n, d) => { const w = weekId(d); seen.set(w, (seen.get(w) || 0) + 1); });
-  for (const [w, n] of seen) if (n >= 6 && (w < weekId(today) || n === 7)) return true;
+  days.forEach((n, d) => { if (weekday(d) === 0) return; const w = weekId(d); seen.set(w, (seen.get(w) || 0) + 1); });
+  for (const [w, n] of seen) if (n >= 5 && (w < weekId(today) || n === 6)) return true; // 월~토 6일 중 5일 이상
   return false;
 }
 function fullMonth(days, today) {
   const per = new Map();
-  days.forEach((n, d) => { const t = dayToDate(d); const k = t.getUTCFullYear() * 12 + t.getUTCMonth(); per.set(k, (per.get(k) || 0) + 1); });
+  days.forEach((n, d) => { if (weekday(d) === 0) return; const t = dayToDate(d); const k = t.getUTCFullYear() * 12 + t.getUTCMonth(); per.set(k, (per.get(k) || 0) + 1); });
   const tt = dayToDate(today), curK = tt.getUTCFullYear() * 12 + tt.getUTCMonth();
   for (const [k, n] of per) {
     const y = Math.floor(k / 12), mo = k % 12, dim = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-    if (n >= dim - 4 && (k < curK || n >= dim)) return true;
+    let need = 0; for (let i = 1; i <= dim; i++) { if (new Date(Date.UTC(y, mo, i)).getUTCDay() !== 0) need++; } // 주일 뺀 날 수
+    if (n >= need - 4 && (k < curK || n >= need)) return true;
   }
   return false;
 }
 function questInfo(D, teamDay, count) {
   const today = D.today, Q = D.settings.quest || { mode: 'auto' };
-  const weekly = Math.ceil(count * TOTAL / 365 * 7);
   const sumDays = (a, b) => { let s = 0; for (let d = a; d <= b; d++) s += teamDay.get(d) || 0; return s; };
-  // 지난 주들 중 달성한 주 (자동 퀘스트)
+  // 지난 주들 중 달성한 주 (자동 퀘스트 = 그 주 리딩지저스 미션 × 참여 인원)
   let completed = Number(D.settings.questDone || 0);
   const startDay = dayFromStr(D.settings.start);
   const ws = today - weekday(today);
-  if (startDay != null) for (let w = startDay - weekday(startDay); w < ws; w += 7) if (weekly > 0 && sumDays(w, w + 6) >= weekly) completed++;
+  const week0 = startDay != null ? startDay - weekday(startDay) : ws;
+  const weekly = weeklyGoal(Math.floor((ws - week0) / 7), count);
+  if (startDay != null) for (let w = week0, i = 0; w < ws; w += 7, i++) { const g = weeklyGoal(i, count); if (g > 0 && sumDays(w, w + 6) >= g) completed++; }
   let info;
   if (Q.mode === 'custom') {
     const a = dayFromStr(Q.start), b = dayFromStr(Q.end);
@@ -431,7 +467,7 @@ function questInfo(D, teamDay, count) {
       info = { title: Q.title || '팀 퀘스트', got, goal: Math.max(1, +Q.goal || 1), unit: '장', period: (a != null ? md(a) : '') + ' – ' + (b != null ? md(b) : '') };
     }
   } else {
-    info = { title: '이번 주 팀 퀘스트', got: sumDays(ws, ws + 6), goal: weekly, unit: '장', period: md(ws) + ' – ' + md(ws + 6) };
+    info = { title: '이번 주 팀 퀘스트 · 1인 26장 × ' + count + '명', got: sumDays(ws, ws + 6), goal: weekly, unit: '장', period: md(ws) + ' – ' + md(ws + 6) };
   }
   info.done = info.got >= info.goal && info.goal > 0;
   if (info.done) completed++;
@@ -488,7 +524,7 @@ function backHeader(title, act, extra) {
 }
 
 function vHome() {
-  const C = derive(), me = S.me && C.M[S.me.name], p = pace(), q = C.quest;
+  const C = derive(), me = S.me && C.M[S.me.name], p = planInfo(), q = C.quest;
   const right = (me ? `<span class="pill">${ic('flame', 18)}${me.streak}일 연속</span>` : '') +
     `<button type="button" class="iconbtn" aria-label="관리자 화면" data-act="nav" data-v="admin">${ic('lock', 20)}</button>`;
   let h = topHeader(APP_SUB, APP_TITLE, right);
@@ -503,7 +539,7 @@ function vHome() {
       <div class="small muted" style="margin-top:2px">${r ? r.name + ' 등급' : '첫 배지를 받아 보세요'}${nx ? ' · ' + nx.name + '까지 배지·도장 ' + (hi - me.count) + '개' : ' · 최고 등급!'}</div></div></div>
       <div class="bar" style="margin-top:12px;height:12px"><i style="width:${prog}%;background:var(--me)"></i></div>
       <div class="between small muted" style="margin-top:8px"><span>배지 ${me.earned.length}/40 · 책 도장 ${me.stamps.size}/66</span><button type="button" class="btn ghost sm" style="height:36px" data-act="nav" data-v="badges">배지 보기</button></div>
-      ${myPace(me, p)}</section>`;
+      </section>`;
   } else {
     h += `<section class="card"><div style="font-size:15px;font-weight:700">내 통독을 체크하려면 들어와 주세요</div><p class="small muted" style="margin:6px 0 12px;line-height:1.5">다른 사람의 기록은 누구나 볼 수 있고, 체크는 본인만 할 수 있어요.</p><button type="button" class="btn block" data-act="login-open">내 이름 찾기</button></section>`;
   }
@@ -519,7 +555,8 @@ function vHome() {
     <div class="row" style="align-items:baseline;gap:10px"><span class="h" style="font-size:40px;line-height:1">${week}장</span><span class="small">${last || week ? (diff >= 0 ? '지난주보다 +' + diff + '장' : '지난주보다 ' + diff + '장') : ''}</span></div>
     <div class="small">${C.list.length}명 중 <b>${readers}명</b>이 이번 주에 읽었어요</div>
     <div class="weekbars" role="img" aria-label="요일별 함께 읽은 장: ${dn.map((d, i) => d + ' ' + per[i] + '장').join(', ')}">` +
-    dn.map((d, i) => `<div><span>${ws + i <= t ? per[i] : ''}</span><span class="col"><i style="height:${per[i] / max * 100}%"></i></span><span class="${ws + i === t ? 'now' : ''}">${d}</span></div>`).join('') + `</div>
+    dn.map((d, i) => i === 0 && !per[0] ? `<div><span>&nbsp;</span><span class="col sun">쉼</span><span class="${ws === t ? 'now' : ''}">주일</span></div>`
+      : `<div><span>${ws + i <= t ? per[i] : ''}</span><span class="col"><i style="height:${per[i] / max * 100}%"></i></span><span class="${ws + i === t ? 'now' : ''}">${d}</span></div>`).join('') + `</div>
     <div style="height:1px;background:rgba(255,255,255,.25);margin:6px 0 2px"></div>
     <div class="between small" style="font-weight:700"><span>${esc(q.title)}</span><span>${esc(q.period)}</span></div>
     <div class="bar"><i style="width:${Math.min(100, q.got / q.goal * 100)}%"></i></div>
@@ -552,12 +589,18 @@ function vHome() {
 }
 function myPace(me, p) {
   if (!p) return '';
-  if (p.before) return `<div class="small" style="margin-top:12px;padding-top:12px;border-top:2px solid var(--border)"><b>내 1독 페이스</b> · 통독 시작까지 D-${p.dday}</div>`;
+  const box = (inner) => `<div class="mission">${inner}</div>`;
+  if (p.before) return box(`<div class="between small" style="font-weight:700"><span>리딩지저스 45주 통독</span><span>시작까지 D-${p.dday}</span></div>
+    <div class="small" style="margin-top:6px;color:#3F3A52">1주차 미션 미리보기 · <b>${esc(PLAN[0].label)}</b> (${PLAN[0].n}장)</div>`);
+  if (p.over) return box(`<div class="small" style="font-weight:700">45주 일정이 끝났어요!</div><div class="small" style="margin-top:6px;color:#3F3A52">아직 안 읽은 장을 천천히 채워 가요. 남은 장 <b>${TOTAL - me.cur}장</b></div>`);
+  const ms = p.mission; let got = 0, first = -1;
+  for (let i = ms.a; i < ms.z; i++) { if (me.curData[i] != null) got++; else if (first < 0) first = i; }
   const gap = me.cur - p.target;
-  return `<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--border)">
-    <div class="between small" style="font-weight:700"><span>내 1독 페이스 · ${p.endTxt}까지</span><span class="muted">오늘 목표 ${p.target}장</span></div>
-    <div class="bar" style="margin-top:8px;overflow:visible"><i style="width:${Math.min(100, me.cur / TOTAL * 100)}%;background:var(--accent)"></i><span class="marker" style="left:${p.pos}%;background:var(--me)"></span></div>
-    <div class="small" style="margin-top:8px;color:#3F3A52">${gap >= 0 ? '목표보다 <b>' + gap + '장</b> 앞서고 있어요!' : '목표까지 <b>' + (-gap) + '장</b> 남았어요. 오늘 조금만 더!'}</div></div>`;
+  return box(`<div class="between small" style="font-weight:700"><span>${p.week + 1}주차 미션 · 월~토</span><span style="color:var(--accent-d)">${got} / ${ms.n}장</span></div>
+    <div class="h" style="font-size:20px;margin-top:4px">${esc(ms.label)}</div>
+    <div class="bar" style="margin-top:8px"><i style="width:${got / ms.n * 100}%"></i></div>
+    <div class="between" style="margin-top:10px;gap:10px"><span class="small" style="color:#3F3A52;line-height:1.5">${got >= ms.n ? '이번 주 미션 완료!' : '하루 약 ' + Math.ceil(ms.n / READ_DAYS) + '장씩 읽으면 돼요.'}<br>전체 진도 ${gap >= 0 ? '일정보다 <b>' + gap + '장</b> 앞서요' : '일정까지 <b>' + (-gap) + '장</b> 남았어요'}</span>
+    ${got < ms.n && first >= 0 ? `<button type="button" class="btn sm" style="flex-shrink:0" data-act="go-book" data-b="${bookOf(first)}">읽으러 가기</button>` : ''}</div>`);
 }
 function recentText(m) {
   if (m.lastIdx < 0) return '아직 체크 전';
@@ -604,7 +647,8 @@ function vMy() {
   let h = topHeader(m.name + ' 님 · ' + m.round + '독째', '내 통독', '');
   h += `<section class="card"><div class="between"><span class="h" style="font-size:34px">${m.pct}%</span><span class="small muted">1,189장 중 <b style="color:var(--text)">${m.cur}장</b></span></div>
     <div class="bar" style="margin-top:10px"><i style="width:${m.pct}%;background:var(--me)"></i></div>
-    <div class="small muted" style="margin-top:8px">다 읽은 책 ${BOOKS.filter((b, i) => m.curBook[i] === b[2]).length}권 · 다 읽으면 ${m.round + 1}독으로 이어서 쌓여요</div></section>`;
+    <div class="small muted" style="margin-top:8px">다 읽은 책 ${BOOKS.filter((b, i) => m.curBook[i] === b[2]).length}권 · 다 읽으면 ${m.round + 1}독으로 이어서 쌓여요</div>
+    </section>`;
   h += `<div class="seg"><button type="button" class="${ot ? 'on' : ''}" data-act="myT" data-t="ot">구약 39권</button><button type="button" class="${ot ? '' : 'on'}" data-act="myT" data-t="nt">신약 27권</button></div>`;
   h += '<ul class="books">';
   for (let b = range[0]; b <= range[1]; b++) {
@@ -636,6 +680,8 @@ function vBook(m, b) {
       <div class="field" style="flex:1;margin:0"><label for="rTo">까지</label><select id="rTo">${opts(t)}</select></div></div>
       <div class="row" style="margin-top:12px"><button type="button" class="btn sm" style="flex:1" data-act="range-apply" data-b="${b}" data-on="1">체크</button><button type="button" class="btn ghost sm" style="flex:1" data-act="range-apply" data-b="${b}" data-on="0">해제</button></div></section>`;
   }
+  h += `<div style="margin:20px 20px 0"><button type="button" class="btn block" style="height:54px;font-size:17px" data-act="confirm-home">확인</button>
+    <p class="small muted" style="text-align:center;margin:8px 0 0;line-height:1.5">체크는 누르는 순간 저장돼요. 확인을 누르면 전체 현황으로 돌아가요.</p></div>`;
   return h;
 }
 
@@ -662,9 +708,10 @@ function vBadges() {
   h += `<section class="card mt" style="background:#FFF6EE;border-color:#FFD2AE;box-shadow:0 4px 0 #FFD2AE">
     <div class="row" style="color:#B34700">${ic('flame', 22)}<span class="h" style="font-size:22px">지금 ${m.streak}일 연속</span><span class="small muted" style="margin-left:auto">최고 기록 ${m.best}일</span></div>
     <div class="week" style="margin-top:10px">` + days.map((dn, i) => {
-      const d = ws + i, read = m.days.has(d), rest = !read && d < t && m.restWeeks.has(weekId(d)) && m.streak > 0;
+      const d = ws + i, read = m.days.has(d), rest = !read && m.restDays.has(d);
+      if (i === 0 && !read) return `<div><i class="sun">주일</i>${dn}</div>`;
       return `<div><i class="${read ? 'ok' : rest ? 'rest' : d === t ? 'today' : ''}">${rest ? '쉼' : ''}</i>${dn}</div>`;
-    }).join('') + `</div><p class="small" style="margin:10px 0 0;line-height:1.55;color:#5A3A1E"><b>너그러운 규칙</b> · 일주일에 하루는 쉬어도 연속 기록이 이어져요. 쉼표는 매주 일요일에 다시 생겨요.</p></section>`;
+    }).join('') + `</div><p class="small" style="margin:10px 0 0;line-height:1.55;color:#5A3A1E"><b>너그러운 규칙</b> · 통독은 월~토에 해요. 주일은 쉬는 날이라 연속 기록이 끊기지 않아요. 월~토 중 하루는 쉬어도(쉼표) 이어지고, 쉼표는 매주 일요일에 새로 생겨요.</p></section>`;
   // 배지 섹션
   SECTIONS.forEach((sec) => {
     const list = BADGES.filter((b) => b.sec === sec);
@@ -822,6 +869,7 @@ const A = {
   gridT: (d) => { S.gridT = d.t; render(); },
   myT: (d) => { S.myT = d.t; render(); },
   book: (d) => { S.book = +d.b; S.range = false; window.scrollTo(0, 0); render(); },
+  'confirm-home': () => { S.book = null; S.range = false; S.view = 'home'; window.scrollTo(0, 0); render(); },
   'book-close': () => { S.book = null; S.range = false; render(); },
   ch: (d) => { const i = +d.i, m = derive().M[S.me.name]; toggle([i], m.curData[i] == null); },
   'book-all': (d) => { const b = +d.b, idxs = []; for (let i = OFF[b]; i < OFF[b] + BOOKS[b][2]; i++) idxs.push(i); toggle(idxs, d.on === '1'); },
@@ -878,7 +926,7 @@ const A = {
   'm-del': (d) => openModal(`<h3>참여자 삭제</h3><p style="line-height:1.6"><b>${esc(d.name)}</b> 님을 명단에서 지울까요? 이 사람의 체크 기록도 모두 지워지고 되돌릴 수 없어요.</p><div class="row"><button type="button" class="btn warn" style="flex:1" data-act="do-del" data-name="${esc(d.name)}">삭제</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`),
   'do-del': (d) => { closeModal(); send('adminDelete', { adminToken: S.admin, name: d.name }, () => showToast(d.name + ' 님을 삭제했어요.')); },
   csv: () => csv(),
-  'm-period': () => { const st = S.data.settings; openModal(`<h3>통독 기간 설정</h3><p class="small muted" style="margin:0">1독 페이스(오늘 목표)를 이 기간으로 계산해요.</p><div class="field"><label for="pStart">시작일</label><input id="pStart" type="date" value="${esc(st.start)}"></div><div class="field"><label for="pEnd">끝나는 날</label><input id="pEnd" type="date" value="${esc(st.end)}"></div><div class="row" style="margin-top:16px"><button type="button" class="btn" style="flex:1" data-act="do-period">저장</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`); },
+  'm-period': () => { const st = S.data.settings; openModal(`<h3>통독 기간 설정</h3><p class="small muted" style="margin:0;line-height:1.5">리딩지저스 45주 일정이 시작일이 있는 주부터 1주차로 시작해요. 시작일은 월요일로 정하는 걸 추천해요. 끝나는 날은 참고용이에요.</p><div class="field"><label for="pStart">시작일</label><input id="pStart" type="date" value="${esc(st.start)}"></div><div class="field"><label for="pEnd">끝나는 날</label><input id="pEnd" type="date" value="${esc(st.end)}"></div><div class="row" style="margin-top:16px"><button type="button" class="btn" style="flex:1" data-act="do-period">저장</button><button type="button" class="btn ghost" style="flex:1" data-act="modal-close">취소</button></div>`); },
   'do-period': () => { const s = document.getElementById('pStart').value, e = document.getElementById('pEnd').value; if (!s || !e || e < s) { showToast('날짜를 다시 확인해 주세요.'); return; } closeModal(); send('adminSettings', { adminToken: S.admin, start: s, end: e }, () => showToast('기간을 저장했어요.')); },
   'm-quest': () => {
     const Q = S.data.settings.quest || { mode: 'auto' }, t = S.data.today;
